@@ -66,6 +66,7 @@ run() {
 		[ -f "$f" ] || continue
 		n=$((n + 1))
 		cp "$f" "crash-afl-$1-$n"
+		chmod 0644 "crash-afl-$1-$n"
 	done
 	[ "$n" -eq 0 ] || status=1
 	if [ "$status" -eq 0 ] && [ -n "${FUZZ_CORPUS:-}" ]; then
