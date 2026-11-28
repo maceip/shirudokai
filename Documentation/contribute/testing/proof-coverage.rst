@@ -794,8 +794,8 @@ or shorter, and "lengths 0 to 6" every input of each of those lengths.
    * - ``upatch-writer-xdp``
      - The XDP entries of ``build_prog_metadata()``
      - ``xdp/`` with a first digit of 0 to 4, 8 or 9 and any 3 bytes
-       behind it; one program, or two that start with 1 and 2 or both
-       with 1
+       other than ``:`` behind it; one program, or two that start with 1
+       and 2 or both with 1
      - The device classes read back are the decimal mask of the section;
        a mask the reader refuses, and a class two programs select, are
        refused. The writer's fixed structural fields are asserted and

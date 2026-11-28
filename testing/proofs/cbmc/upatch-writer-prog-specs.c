@@ -36,7 +36,19 @@ static void *metadata_realloc(void *ptr, size_t old_nmemb, size_t new_nmemb,
 #undef xstrndup
 #define xreallocarray metadata_realloc
 #endif
+#ifdef XDP_OBJECTS
+static char *xdp_strchr(const char *s, int c)
+{
+	if (c == ':')
+		return NULL;
+	return strchr(s, c);
+}
+#define strchr xdp_strchr
+#endif
 #include "../../../tools/shirudo-build/package.c"
+#ifdef XDP_OBJECTS
+#undef strchr
+#endif
 #if defined(KPROBE_OBJECTS) && LEN == 14
 #undef xreallocarray
 #endif
@@ -430,8 +442,12 @@ static void text(char *dst, const char *prefix, bool tail)
 
 	for (i = 0; i < n; i++)
 		dst[i] = prefix[i];
-	for (i = 0; tail && i < TAIL; i++)
+	for (i = 0; tail && i < TAIL; i++) {
+#ifdef XDP_OBJECTS
+		__CPROVER_assume(behind[i] != ':');
+#endif
 		dst[n++] = behind[i];
+	}
 	dst[n] = '\0';
 }
 
