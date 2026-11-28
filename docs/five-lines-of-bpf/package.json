@@ -1,0 +1,12 @@
+{
+  "name": "five-lines-of-bpf",
+  "private": true,
+  "description": "Builds index.html from template.html with the diagrams of diagrams.mjs",
+  "license": "BSD-2-Clause",
+  "scripts": {
+    "build": "node build.mjs template.html index.html"
+  },
+  "dependencies": {
+    "beautiful-mermaid": "1.1.3"
+  }
+}

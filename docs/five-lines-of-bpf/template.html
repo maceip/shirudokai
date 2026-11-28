@@ -1,0 +1,542 @@
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<title>Five Lines of BPF</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,400&family=Schibsted+Grotesk:wght@500;600;700;800&display=swap">
+<style>
+/* Layout: one reading column with term notes in a right margin on wide
+   screens; figures run the full width like inset boards. Palette: solder
+   mask green, copper and silkscreen, for the hardware the trust ends in. */
+:root {
+	--bg: #eef1ec;
+	--panel: #e4eae3;
+	--ink: #13261d;
+	--ink-2: #44584d;
+	--rule: #c4d0c7;
+	--copper: #9c4f1a;
+	--deny: #b3261e;
+	--code-bg: #142a20;
+	--code-fg: #dfe8e0;
+	--code-dim: #8fa598;
+	--code-kw: #f0a56b;
+	--code-str: #b9d98c;
+	--code-num: #e8c27a;
+	--d-bg: #e4eae3;
+	--d-fg: #13261d;
+	--d-line: #6f897c;
+	--d-accent: #9c4f1a;
+	--d-muted: #4f6458;
+	--d-surface: #eef2ed;
+	--d-border: #9fb3a7;
+	--d-deny: #b3261e;
+	--d-deny-fill: #f7e1dd;
+	--d-ok-fill: #f4e6d8;
+	--font-display: "Schibsted Grotesk", "Helvetica Neue", Arial, sans-serif;
+	--font-body: "Literata", Georgia, "Times New Roman", serif;
+	--font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+	--step--1: 0.84rem;
+	--step-0: 1.06rem;
+	--step-1: 1.3rem;
+	--step-2: 1.7rem;
+	--step-3: clamp(2.1rem, 1.4rem + 3vw, 3.4rem);
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #0d1813;
+		--panel: #13221a;
+		--ink: #e2eae3;
+		--ink-2: #a5b6ab;
+		--rule: #2a3e33;
+		--copper: #e59a5c;
+		--deny: #ff8b7b;
+		--code-bg: #08110c;
+		--code-fg: #dde7de;
+		--code-dim: #7f978a;
+		--code-kw: #f0a56b;
+		--code-str: #b9d98c;
+		--code-num: #e8c27a;
+		--d-bg: #13221a;
+		--d-fg: #e2eae3;
+		--d-line: #5f7f6d;
+		--d-accent: #e59a5c;
+		--d-muted: #98ab9f;
+		--d-surface: #182b21;
+		--d-border: #38543f;
+		--d-deny: #ff8b7b;
+		--d-deny-fill: #3b1c18;
+		--d-ok-fill: #3a2818;
+		color-scheme: dark;
+	}
+}
+:root[data-theme="dark"] {
+	--bg: #0d1813;
+	--panel: #13221a;
+	--ink: #e2eae3;
+	--ink-2: #a5b6ab;
+	--rule: #2a3e33;
+	--copper: #e59a5c;
+	--deny: #ff8b7b;
+	--code-bg: #08110c;
+	--code-fg: #dde7de;
+	--code-dim: #7f978a;
+	--code-kw: #f0a56b;
+	--code-str: #b9d98c;
+	--code-num: #e8c27a;
+	--d-bg: #13221a;
+	--d-fg: #e2eae3;
+	--d-line: #5f7f6d;
+	--d-accent: #e59a5c;
+	--d-muted: #98ab9f;
+	--d-surface: #182b21;
+	--d-border: #38543f;
+	--d-deny: #ff8b7b;
+	--d-deny-fill: #3b1c18;
+	--d-ok-fill: #3a2818;
+	color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font-body);
+	font-size: var(--step-0);
+	line-height: 1.62;
+	-webkit-font-smoothing: antialiased;
+}
+.wrap {
+	max-width: 60rem;
+	margin: 0 auto;
+	padding-left: max(16px, env(safe-area-inset-left, 0px));
+	padding-right: max(16px, env(safe-area-inset-right, 0px));
+	padding-block: 3rem 5rem;
+}
+.col { max-width: 40rem; }
+
+/* Header */
+.eyebrow {
+	font-family: var(--font-mono);
+	font-size: var(--step--1);
+	letter-spacing: 0.04em;
+	color: var(--copper);
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem 1.2rem;
+	margin: 0 0 1rem;
+}
+h1, h2, h3 {
+	font-family: var(--font-display);
+	text-wrap: balance;
+	line-height: 1.12;
+	margin: 0;
+}
+h1 {
+	font-size: var(--step-3);
+	font-weight: 800;
+	letter-spacing: -0.02em;
+	max-width: 18ch;
+}
+.standfirst {
+	font-size: var(--step-1);
+	line-height: 1.5;
+	color: var(--ink-2);
+	margin: 1.2rem 0 0;
+}
+.brief {
+	margin: 2rem 0 0;
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	gap: 0.5rem 1.2rem;
+	font-size: 0.95rem;
+	border-top: 1px solid var(--rule);
+	padding-top: 1.2rem;
+}
+.brief dt {
+	font-family: var(--font-mono);
+	font-size: var(--step--1);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	color: var(--ink-2);
+	padding-top: 0.15rem;
+}
+.brief dd { margin: 0; min-width: 0; }
+@media (max-width: 34rem) {
+	.brief { grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
+	.brief dd { margin-bottom: 0.7rem; }
+}
+.toc {
+	margin: 2rem 0 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 1.4rem;
+	font-family: var(--font-display);
+	font-weight: 600;
+	font-size: 0.95rem;
+}
+.toc a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--rule); }
+.toc a:hover { border-color: var(--copper); }
+.toc span { font-family: var(--font-mono); color: var(--copper); font-weight: 500; margin-right: 0.35rem; }
+
+/* Body text */
+section { margin-top: 4rem; }
+h2 {
+	font-size: var(--step-2);
+	font-weight: 700;
+	letter-spacing: -0.01em;
+	display: flex;
+	gap: 0.7rem;
+	align-items: baseline;
+}
+h2 .n { font-family: var(--font-mono); font-size: 0.6em; font-weight: 500; color: var(--copper); }
+h3 {
+	font-size: var(--step-1);
+	font-weight: 700;
+	margin-top: 2.6rem;
+}
+p { margin: 1rem 0 0; }
+a { color: var(--copper); text-underline-offset: 0.15em; }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--copper); outline-offset: 2px; }
+code {
+	font-family: var(--font-mono);
+	font-size: 0.86em;
+	background: var(--panel);
+	border-radius: 3px;
+	padding: 0.05em 0.3em;
+	overflow-wrap: anywhere;
+}
+.path { overflow-wrap: anywhere; }
+
+/* Term notes: margin notes on wide screens, inline boxes on narrow ones */
+.note {
+	font-family: var(--font-display);
+	font-size: 0.9rem;
+	line-height: 1.5;
+	color: var(--ink-2);
+	border-left: 2px solid var(--copper);
+	padding: 0.1rem 0 0.1rem 0.8rem;
+	margin: 1.2rem 0 0;
+}
+.note b {
+	display: block;
+	font-family: var(--font-mono);
+	font-weight: 600;
+	font-size: var(--step--1);
+	letter-spacing: 0.04em;
+	color: var(--copper);
+	margin-bottom: 0.2rem;
+}
+.note code { font-size: 0.85em; }
+@media (min-width: 66rem) {
+	.col { position: relative; }
+	.note {
+		float: right;
+		clear: right;
+		width: 16rem;
+		margin: 0.35rem -19.5rem 1rem 0;
+	}
+}
+
+/* Limits box */
+.limits {
+	margin: 1.4rem 0 0;
+	padding: 1.1rem 1.3rem 1.2rem;
+	border: 1px solid var(--rule);
+	border-top: 3px solid var(--deny);
+	background: var(--panel);
+	border-radius: 2px;
+}
+.limits ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.7rem; }
+.limits p:first-child { margin-top: 0; }
+
+ul.gaps { padding-left: 0; list-style: none; display: grid; gap: 1rem; margin: 1.2rem 0 0; }
+ul.gaps li { display: grid; grid-template-columns: 3.2rem minmax(0, 1fr); gap: 0.8rem; }
+ul.gaps .id { font-family: var(--font-mono); font-weight: 600; color: var(--deny); padding-top: 0.05rem; }
+
+ul.plain { padding-left: 1.1rem; margin: 1rem 0 0; display: grid; gap: 0.5rem; }
+
+/* Figures */
+figure { margin: 2.2rem 0 0; clear: both; }
+.board {
+	background: var(--d-bg);
+	border: 1px solid var(--rule);
+	border-radius: 3px;
+	overflow-x: auto;
+	padding: 0.4rem 0;
+}
+.board svg { display: block; margin: 0 auto; width: 100%; height: auto; }
+figcaption {
+	font-family: var(--font-display);
+	font-size: 0.9rem;
+	color: var(--ink-2);
+	margin-top: 0.6rem;
+	max-width: 46rem;
+}
+figcaption .fig { font-family: var(--font-mono); color: var(--copper); font-weight: 600; margin-right: 0.4rem; }
+
+/* Code and console */
+.code, .console {
+	background: var(--code-bg);
+	color: var(--code-fg);
+	font-family: var(--font-mono);
+	font-size: 0.84rem;
+	line-height: 1.6;
+	border-radius: 3px;
+	overflow-x: auto;
+	margin: 1.4rem 0 0;
+	padding: 1rem 0;
+}
+.code ol { list-style: none; margin: 0; padding: 0; counter-reset: ln; }
+.code li { counter-increment: ln; white-space: pre; padding: 0 1.2rem 0 0; }
+.code li::before {
+	content: counter(ln);
+	display: inline-block;
+	width: 2.6rem;
+	padding-right: 1rem;
+	text-align: right;
+	color: var(--code-dim);
+}
+.code .kw { color: var(--code-kw); }
+.code .str { color: var(--code-str); }
+.code .num { color: var(--code-num); }
+.code .fn { color: var(--code-fg); font-weight: 600; }
+.console pre { margin: 0; padding: 0 1.2rem; white-space: pre; font: inherit; }
+.console .prompt { color: var(--code-kw); }
+.console .dim { color: var(--code-dim); }
+.console .ok { color: var(--code-str); }
+
+dl.lines { margin: 1.2rem 0 0; display: grid; grid-template-columns: 4.2rem minmax(0, 1fr); gap: 0.7rem 0.9rem; }
+dl.lines dt { font-family: var(--font-mono); font-size: var(--step--1); color: var(--copper); padding-top: 0.2rem; white-space: nowrap; }
+dl.lines dd { margin: 0; min-width: 0; }
+
+.end { margin-top: 4rem; border-top: 1px solid var(--rule); padding-top: 1.2rem; font-family: var(--font-display); font-size: 0.9rem; color: var(--ink-2); }
+
+@media (prefers-reduced-motion: no-preference) {
+	.toc a { transition: border-color 120ms ease; }
+}
+</style>
+
+<div class="wrap">
+<header class="col">
+	<p class="eyebrow"><span>CVE-2026-31431</span><span>BPF LSM</span><span>signed loaders</span><span>TPM evidence</span></p>
+	<h1>Five lines of BPF, and who else gets to load them</h1>
+	<p class="standfirst">A kernel bug, the five-line BPF program that blocks it on a running machine, and the problem that program creates. If a few lines loaded at runtime can change what every process on a machine may do, someone has to control who loads them. This page walks through how shirudo does that, for engineers who are new to the kernel.</p>
+	<dl class="brief">
+		<dt>Assumes</dt>
+		<dd>You read C and know what a syscall is.</dd>
+		<dt>Explains</dt>
+		<dd>The page cache, <code>splice()</code>, AF_ALG, LSM hooks, the BPF verifier, CO-RE, bpffs pins, keyrings, dm-verity, the initrd and TPM PCRs, each where it first comes up.</dd>
+		<dt>Sources</dt>
+		<dd>Commands and output are quoted from shirudo's quickstart and live-patching guides and from <code>upatches/kernel-cve/</code> in its tree. They were not run again for this page. Kernel function names are from mainline <code>fs/splice.c</code> and <code>net/socket.c</code>.</dd>
+	</dl>
+	<ol class="toc">
+		<li><a href="#bug"><span>1</span>A read-only file that changes</a></li>
+		<li><a href="#shield"><span>2</span>Blocking it without a reboot</a></li>
+		<li><a href="#limits"><span>3</span>What a shield cannot do</a></li>
+		<li><a href="#who"><span>4</span>Who else can load five lines</a></li>
+		<li><a href="#shirudo"><span>5</span>What shirudo changes</a></li>
+		<li><a href="#gaps"><span>6</span>Known gaps</a></li>
+		<li><a href="#try"><span>7</span>Try it</a></li>
+	</ol>
+</header>
+
+<section id="bug">
+<div class="col">
+	<h2><span class="n">1</span>A read-only file that changes</h2>
+	<aside class="note"><b>Page cache</b>The kernel keeps file contents it has read in memory, in the page cache. <code>read()</code> and <code>pread()</code> copy out of it, so every process that reads a file gets the same cached page.</aside>
+	<p>CVE-2026-31431, called Copy Fail, is a bug in <code>algif_aead</code>, the kernel code that lets a userspace program run the kernel's AEAD ciphers through a socket. When a decrypt fails, <code>algif_aead</code> writes into a source page it does not own. With <code>splice()</code>, that source page can be a page of a file in the page cache.</p>
+	<aside class="note"><b>splice()</b>Moves data between a file descriptor and a pipe without copying it through userspace. Spliced from a regular file, the pipe holds references to the file's page cache pages, not copies of them.</aside>
+	<aside class="note"><b>AF_ALG</b>Socket family 38. It gives userspace the kernel's crypto API: <code>bind()</code> the socket to an algorithm name, set a key, <code>accept()</code> an operation socket, then <code>sendmsg()</code> the input and <code>recv()</code> the result.</aside>
+	<p>shirudo's tree has a reproducer for the bug, <code class="path">upatches/kernel-cve/sources/cve-2026-31431-crypto-algif-aead-copy-fail/reproducer/cve-2026-31431-repro.py</code>. It creates a temporary file of zeros, opens it read-only and runs the sequence in figure 1. AEAD ciphers take some associated data (AAD) that they authenticate without encrypting, and the reproducer puts the four bytes <code>AAAA</code> into it.</p>
+</div>
+<figure>
+	<div class="board"><!--MERMAID:bug--></div>
+	<figcaption id="cap-bug"><span class="fig">Fig. 1</span>The reproducer's sequence. After the second splice the socket's input is the file's cached page itself, so the failed decrypt writes into the file.</figcaption>
+</figure>
+<div class="col">
+	<p>After setup the reproducer holds only a read-only descriptor to the file, and it never calls <code>write()</code>. The bytes <code>AAAA</code> from its own message still turn up in the file's cached contents, and it prints <code>BROKEN</code>. On a kernel without the bug it prints <code>SAFE</code>.</p>
+	<p>The kernel fix exists. To run it, a host needs a kernel that carries it, which means a new kernel package and, without livepatch, a reboot. Across a fleet that waits on testing and maintenance windows, and the bug stays open until then.</p>
+</div>
+</section>
+
+<section id="shield">
+<div class="col">
+	<h2><span class="n">2</span>Blocking it without a reboot</h2>
+	<aside class="note"><b>BPF</b>Small programs the kernel loads at runtime through the <code>bpf()</code> syscall and runs where you attach them. Before it attaches one, the kernel's verifier checks it.</aside>
+	<p>The kernel calls Linux Security Module (LSM) hooks at the points where it decides whether to allow an operation, such as creating a socket, sending a message or opening a file. On a kernel built with <code>CONFIG_BPF_LSM</code> and booted with <code>bpf</code> in its list of LSMs, a BPF program can attach to a hook. It returns 0 to allow the operation or a negative errno to refuse it.</p>
+	<p>This is the shield shirudo ships for Copy Fail, <code class="path">mitigation/cve-2026-31431-alg-splice-block.bpf.c</code>. Above it the file defines <code>AF_ALG</code> as 38, <code>EACCES</code> as 13 and <code>MSG_SPLICE_PAGES</code> as <code>0x8000000</code>.</p>
+	<div class="code" role="region" aria-label="The shield's source"><ol>
+<li><span class="fn">SEC</span>(<span class="str">"lsm/socket_sendmsg"</span>)</li>
+<li><span class="kw">int</span> <span class="fn">BPF_PROG</span>(cve_2026_31431_alg_splice, <span class="kw">struct</span> socket *sock,</li>
+<li>	     <span class="kw">struct</span> msghdr *msg, <span class="kw">int</span> size)</li>
+<li>{</li>
+<li>	<span class="kw">if</span> (<span class="fn">BPF_CORE_READ</span>(sock, sk, __sk_common.skc_family) != AF_ALG)</li>
+<li>		<span class="kw">return</span> <span class="num">0</span>;</li>
+<li>	<span class="kw">if</span> (<span class="fn">BPF_CORE_READ</span>(msg, msg_flags) &amp; MSG_SPLICE_PAGES)</li>
+<li>		<span class="kw">return</span> -EACCES;</li>
+<li>	<span class="kw">return</span> <span class="num">0</span>;</li>
+<li>}</li>
+	</ol></div>
+	<dl class="lines">
+		<dt>line 1</dt>
+		<dd><code>SEC()</code> puts the program in an ELF section whose name tells the loader where to attach it, the <code>socket_sendmsg</code> LSM hook. The kernel calls that hook from <code>sock_sendmsg()</code>, before the socket's own send code runs.</dd>
+		<dt>lines 2–3</dt>
+		<dd><code>BPF_PROG</code> is a libbpf macro that unpacks the hook's arguments into named parameters: the socket, the message and its size.</dd>
+		<dt>line 5</dt>
+		<dd><code>BPF_CORE_READ</code> follows <code>sock-&gt;sk-&gt;__sk_common.skc_family</code>. With CO-RE (compile once, run everywhere) libbpf fixes up the field offsets at load time from the running kernel's BTF type information, so one object loads on kernels whose struct layouts differ.</dd>
+		<dt>line 6</dt>
+		<dd>A socket that is not AF_ALG is allowed. Every other send costs one field read and one compare.</dd>
+		<dt>line 7</dt>
+		<dd><code>MSG_SPLICE_PAGES</code> is a flag the kernel sets for itself in <code>splice_to_socket()</code>. The <code>sendmsg()</code> syscall clears it from the flags userspace passes, so a program can neither set it nor splice without it.</dd>
+		<dt>line 8</dt>
+		<dd>The <code>splice()</code> call fails with <code>EACCES</code>, and the page never reaches <code>algif_aead</code>.</dd>
+	</dl>
+</div>
+<figure>
+	<div class="board"><!--MERMAID:hook--></div>
+	<figcaption id="cap-hook"><span class="fig">Fig. 2</span>Both ways into an AF_ALG socket pass the same hook. Only the splice path carries <code>MSG_SPLICE_PAGES</code>, so only it is refused.</figcaption>
+</figure>
+<div class="col">
+	<p>The live-patching guide runs a probe on the target before and after the shield loads. The probe first sends one ordinary <code>sendmsg()</code>, which copies its data, and then a splice. If the shield refused the copy as well, the probe would print <code>COPY_BLOCKED</code>, which would mean the shield is too broad.</p>
+	<div class="console" role="region" aria-label="Probe output from the live-patching guide"><pre><span class="prompt">target#</span> python3 .../reproducer/cve-2026-31431-splice-probe.py
+SPLICE_OK
+<span class="dim">    (the operator publishes the shield, the target loads it)</span>
+<span class="prompt">target#</span> python3 .../reproducer/cve-2026-31431-splice-probe.py
+SPLICE_BLOCKED</pre></div>
+	<p>Between the two runs nobody ran a command on the target. The operator appended the signed shield package to a signed upatch tree in an OCI registry. On the target, <code>shirudo-bpm-tree-sync.timer</code> fetched the tree, within 10 seconds on the guide's test VM. It checked the tree's signature, pulled the package and loaded the shield into the running kernel. The kernel that booted is still the one running.</p>
+	<p>The tree has a blunter shield for the same bug too. <code>cve-2026-31431-af-alg-block.bpf.c</code> refuses every AF_ALG socket at <code>lsm/socket_create</code> with <code>EPERM</code>, and against it the reproducer prints <code>BLOCKED</code>.</p>
+</div>
+</section>
+
+<section id="limits">
+<div class="col">
+	<h2><span class="n">3</span>What a shield cannot do</h2>
+	<div class="limits">
+		<ul>
+			<li>A shield blocks one path to a bug. It does not fix the bug, and it is only as correct as its author made it. The verifier proves that the program is safe for the kernel to run: every memory access stays in bounds and every path ends. It does not prove that the program blocks the right thing, or nothing else.</li>
+			<li>A shirudo target needs a bpf-next kernel with the signed-loader ABI, five kernel patches that are not yet in bpf-next (<code>Documentation/internals/kernel-patches.rst</code> lists them) and a TPM 2.0. It does not run on a stock distribution kernel today.</li>
+			<li>shirudo is pre-release. Its threat model lists open gaps in the guarantees described below, and section 6 names three of them.</li>
+		</ul>
+	</div>
+</div>
+</section>
+
+<section id="who">
+<div class="col">
+	<h2><span class="n">4</span>Who else can load five lines</h2>
+	<aside class="note"><b>bpffs pin</b>A loaded program stays attached while something holds a reference to its link. That can be an open file descriptor or a pin, a file in a BPF filesystem, usually mounted at <code>/sys/fs/bpf</code>.</aside>
+	<p>On a stock kernel, root can load a program like this shield. Root can also remove it: delete its pin or detach its link, and the shield is gone.</p>
+	<p>The same <code>bpf()</code> call loads code with the opposite purpose. Public BPF rootkits such as ebpfkit and TripleCross use it to hide themselves and run backdoors. The verifier passes them, because it checks whether a program is safe for the kernel to run, and a rootkit can be safe in that sense.</p>
+</div>
+<figure>
+	<div class="board"><!--MERMAID:stock--></div>
+	<figcaption id="cap-stock"><span class="fig">Fig. 3</span>A stock host. Root loads your shield and a rootkit through the same call, can unpin the shield, and is also who you ask about it.</figcaption>
+</figure>
+<div class="col">
+	<p>On a stock host, then, a shield is only as strong as the least trustworthy root process on that host. When you ask the host whether the shield is still loaded, the host answers about itself, and a host whose root is compromised answers whatever that root wants.</p>
+</div>
+</section>
+
+<section id="shirudo">
+<div class="col">
+	<h2><span class="n">5</span>What shirudo changes</h2>
+	<aside class="note"><b>initrd</b>The small file system the kernel runs first, before it switches to the real root file system. On a measured boot the initrd is measured with the kernel, which a UKI bundles with it.</aside>
+	<p>shirudo locks down <code>bpf()</code> so that only BPF loader programs an operator signed can install BPF code, create maps or attach links, even for a process with <code>CAP_SYS_ADMIN</code>.</p>
+	<p>Enforcement protects nothing that happened before it attached. A process that ran earlier could have loaded BPF or kept a descriptor, and the evidence would not show it. So shirudo's <code>init</code> runs in the initrd and attaches its guards before any process from the root file system starts.</p>
+</div>
+<figure>
+	<div class="board"><!--MERMAID:boot--></div>
+	<figcaption id="cap-boot"><span class="fig">Fig. 4</span><code>shirudo init</code> in the initrd, simplified from <code>Documentation/internals/boot-flow.rst</code>. The keyring is sealed before the guards attach, and the TPM register is bound before <code>leave-initrd</code> extends PCR 11.</figcaption>
+</figure>
+<div class="col">
+	<p>From then on, three things hold.</p>
+
+	<h3>Only code an operator signed loads</h3>
+	<aside class="note"><b>Keyring</b>The kernel keeps keys in named keyrings that its subsystems check signatures against. Once <code>init</code> seals <code>.bpf</code>, no new key can be added to it until the next boot.</aside>
+	<p>The operator does not ship the shield as it is. <code>shirudo build</code> compiles it, and libbpf's gen_loader turns the object into a loader: a <code>BPF_PROG_TYPE_SYSCALL</code> program whose instructions make the <code>bpf()</code> calls that create the shield's maps and load its programs. The operator signs the loader's instructions and data with ML-DSA-87, a post-quantum signature scheme, on a machine that holds the private key. The target never holds it.</p>
+	<p>On the target, the kernel's verifier checks that signature during the load, in <code>bpf_prog_verify_signature()</code>, against the certificates in the <code>.bpf</code> keyring. <code>init</code> enrolled the operator's certificate there in the initrd and then sealed the keyring. In shirudo's default <code>strict</code> mode, the <code>lsm/bpf_prog_load</code> hook then refuses every load from userspace that the kernel did not verify against that keyring.</p>
+</div>
+<figure>
+	<div class="board"><!--MERMAID:load--></div>
+	<figcaption id="cap-load"><span class="fig">Fig. 5</span>The signed path and root's path meet the same check. The kernel verifies the signature on the call that loads the code, over the bytes it loads.</figcaption>
+</figure>
+<div class="col">
+	<p>A privileged userspace service that checks signatures and then calls <code>bpf()</code> would not do the same job. Root does not have to ask the service. It can call <code>bpf()</code> itself, and the kernel cannot tell the vetted call from the other one. shirudo's <code>signed-loader.rst</code> makes this argument, and it is why the check sits in the verifier.</p>
+	<p>On the quickstart VM, before you have loaded anything, <code>shirudo status</code> already counts refused attempts:</p>
+	<div class="console" role="region" aria-label="Tamper counters from the quickstart"><pre>Tamper attempts (this boot):
+  LoadNotLoader            15  program load that is not a signed loader
+  MapCreate                 1  map creation by another executable
+  BpfCommand                8  detach, update, delete or unclassified bpf() command
+  ObjGet                    1  pin, map or link opened by another executable</pre></div>
+
+	<h3>Root cannot remove or tamper with what was loaded</h3>
+	<aside class="note"><b>dm-verity</b>A device-mapper target that checks every block it reads against a hash tree whose root hash is fixed in advance. A block that was changed fails to read.</aside>
+	<p>shirudo pins its links in a private bpffs at <code>/run/shirudo/bpffs</code>, mounted with mode 0700. Authority over those pins does not come from a user ID. It comes from what a task executed. Only a task that executed the runtime binary from shirudo's dm-verity runtime image gets the mark that grants it. A child inherits the mark across <code>fork()</code>, and every <code>exec()</code> evaluates it again.</p>
+</div>
+<figure>
+	<div class="board"><!--MERMAID:authority--></div>
+	<figcaption id="cap-authority"><span class="fig">Fig. 6</span>The check asks what the task executed, so uid 0 alone is not enough.</figcaption>
+</figure>
+<div class="col">
+	<div class="console" role="region" aria-label="Root reading a shirudo pin"><pre><span class="prompt">target#</span> cat /run/shirudo/bpffs/tamper
+cat: /run/shirudo/bpffs/tamper: Permission denied</pre></div>
+	<p>Removing a shield takes a signed unload directive, which goes through the same signed loader path as a load.</p>
+
+	<h3>The TPM, not the host, says what is loaded</h3>
+	<aside class="note"><b>TPM and PCRs</b>A TPM is a security chip, or firmware, with registers called PCRs. Software cannot set a PCR, only extend it: the new value is the hash of the old value and the new data. The final value depends on every extension in order, so anyone with the log of extensions can replay it and compare.</aside>
+	<p>Each upatch load and unload extends a per-boot TPM register and appends a record to an eventlog. The register is an NV index in the TPM that clears at TPM reset. <code>init</code> binds it in the initrd under PCRs 9 and 11. Its first write is possible only while those PCRs hold their initrd values, and systemd extends PCR 11 with <code>leave-initrd</code> before the switch to the root file system, so a binding under those values can only be made in the initrd.</p>
+	<p><code>shirudo attest</code> asks the TPM for a quote of its PCRs and a certification of the register, both signed by the TPM's attestation key over a nonce you chose, and adds the eventlog. On the operator machine, <code>shirudo attest predict</code> computes the register value you should see from your certificates and artifacts. <code>shirudo attest verify</code> checks the signatures, replays the eventlog against the value the TPM certified and compares that value with the prediction.</p>
+</div>
+<figure>
+	<div class="board"><!--MERMAID:attest--></div>
+	<figcaption id="cap-attest"><span class="fig">Fig. 7</span>The target carries the evidence and the TPM signs it. The operator checks it with nothing but the evidence, its certificates and its artifacts.</figcaption>
+</figure>
+<div class="col">
+	<div class="console" role="region" aria-label="Selected lines of attest verify output"><pre><span class="ok">  OK</span>    nonce matches the request
+<span class="ok">  OK</span>    quote: ECDSA signature by the attestation key
+<span class="dim">  ...</span>
+<span class="ok">  OK</span>    register: the document names index 0x01818E00 and PCRs 9 and 11
+<span class="dim">  NOTE  binding: made in the initrd</span>
+<span class="dim">  ...</span>
+<span class="ok">  OK</span>    eventlog: 2 records replay to the certified value
+<span class="ok">  OK</span>    anchor: PCR 9 equals the recorded value extended by the anchor
+<span class="ok">  OK</span>    state: register equals the expected value
+<span class="dim">  NOTE  event after boot: upatch_load basic</span>
+verdict: ok</pre></div>
+	<p>These are 8 of the 31 check lines the quickstart prints. One caution comes from the quickstart itself. There, the attestation key's name is taken from the evidence, which proves nothing about which TPM signed it. The <code>attest-target</code> guide pins the key once, with a challenge only the target's TPM can answer. Without that pin the check is weaker than it looks, which is gap U1 below.</p>
+
+	<h3>If the host runs other BPF</h3>
+	<p>A host with BPF of its own, such as a Cilium datapath, can select <code>shared</code> enforcement in its runtime image. Root then keeps <code>bpf()</code> for its own objects, except LSM programs, and shirudo guards only its own (<code>Documentation/internals/enforcement.rst</code>).</p>
+</div>
+</section>
+
+<section id="gaps">
+<div class="col">
+	<h2><span class="n">6</span>Known gaps</h2>
+	<p>shirudo's threat model, <code>Documentation/security/threat-model.rst</code>, lists 13 open threats to resolve as of November 28, 2026. These three touch the guarantees above.</p>
+	<ul class="gaps">
+		<li><span class="id">U1</span><span><code>attest verify</code> passes when it is given neither a pinned attestation key nor an expected state. Without them the evidence authenticates nothing.</span></li>
+		<li><span class="id">U9</span><span><code>init</code> decides whether it already bound the register this boot from the eventlog and boot ID it reads by path. If root hides the earlier record, <code>init</code> can bind the register again, and the evidence of that binding passes every check except a pin of the binding PCRs.</span></li>
+		<li><span class="id">U16</span><span>Boot restore is not all or nothing. <code>init</code> restores upatches in name order and stops at the first failure, and the ones it already restored stay attached while no register is bound, so they run unmeasured. Attestation then fails for want of an init record, and the threat model says to treat a failed <code>init</code> as an incident.</span></li>
+	</ul>
+
+	<h3>Why the channel needs guarding</h3>
+	<p>Finding kernel bugs keeps getting cheaper, and Isovalent's launch post for shirudo argues that a growing share are exploited before disclosure. Fixes to running machines still wait on testing, packages, maintenance windows and reboots. A small BPF program in an LSM hook can close one path on a running host within one sync of a signed tree. Once that works, the channel that loads such programs is what an attacker wants, and the record of what it loaded is what you have to be able to check. shirudo guards that channel and keeps that record.</p>
+</div>
+</section>
+
+<section id="try">
+<div class="col">
+	<h2><span class="n">7</span>Try it</h2>
+	<ul class="plain">
+		<li><code>Documentation/start/quickstart.rst</code> boots a target VM with a software TPM and takes one upatch through sign, load, attest and unload.</li>
+		<li><code>Documentation/start/guides/live-patching.rst</code> blocks Copy Fail through a signed tree, with no command run on the target.</li>
+		<li><code>upatches/kernel-cve/</code> holds the shields. Today it blocks one CVE, with the two shields above. Its other four packages only detect.</li>
+		<li>For how it works: <code>Documentation/internals/signed-loader.rst</code>, <code>enforcement.rst</code> and <code>boot-flow.rst</code>, and the kernel's own <code>Documentation/bpf/signing.rst</code>.</li>
+	</ul>
+	<p class="end">Diagrams drawn with beautiful-mermaid 1.1.3. Draft for review, November 28, 2026.</p>
+</div>
+</section>
+</div>
