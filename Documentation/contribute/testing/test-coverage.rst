@@ -423,10 +423,12 @@ signed config image.
    * - ``t3121-kernel-cve-detectors``
      - The ``copyfail``, ``netem``, ``rpl`` and ``e1000`` observability
        detectors of ``upatches/kernel-cve``, built from their shipped
-       sources: each has signed load and unload fixtures, loads, appears
-       in ``status`` and unloads cleanly when its target symbol is
-       present in ``/proc/kallsyms``, and at least one attaches on the
-       test kernel
+       sources: each has signed load and unload fixtures, attaches,
+       appears in ``status`` and unloads cleanly when the kernel exposes
+       its attach mechanism and target symbol, or passes signed-loader
+       and payload verification before stopping at ``link_create`` with
+       ``attach_target_missing``, and at least one attaches on the test
+       kernel
 
 ``tpm`` (4)
 ~~~~~~~~~~~
