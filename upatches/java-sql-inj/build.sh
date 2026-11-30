@@ -19,4 +19,4 @@ pkg=$(cd "$(dirname "$0")" && pwd)
 	cp agent/target/shirudo-sqli-agent-1.0-SNAPSHOT.jar java-sql-inj.jar
 	cp app/target/shirudo-sqli-app-1.0-SNAPSHOT.jar vulnerable-app.jar
 )
-exec shirudo bpm build "$pkg" --version "$version" "$@"
+exec "${SHIRUDO:-shirudo}" bpm build "$pkg" --version "$version" "$@"

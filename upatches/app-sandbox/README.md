@@ -84,7 +84,7 @@ read = ["*.pem", "*credentials*"]
 | `deny_ptrace` | `ptrace` keeps normal kernel checks. | When `true`, `lsm/ptrace_access_check` refuses `ptrace` from the sandbox. |
 | `deny.network` | | Refuses `connect()` and `sendmsg()` to matching IPv4/IPv6 CIDRs (takes precedence over `network`) and blocks raw/packet sockets. |
 | `deny.ports` | | Refuses `connect()` and `sendmsg()` to matching TCP/UDP destination ports or ranges (takes precedence over `ports`), mapping MPTCP to TCP and UDPLite to UDP; without a `ports` allowlist, other IP protocols such as ICMP and SCTP are allowed. |
-| `deny.unix` | | Refuses `unix_stream_connect` and `unix_may_send` to UNIX sockets matching a basename pattern (no `/`) or full path/abstract `@name` pattern (with `/`). |
+| `deny.unix` | | Refuses `unix_stream_connect` and `unix_may_send` to UNIX sockets matching a basename pattern (no `/`), full path or abstract `@name` pattern, or `*substring*` across both. |
 | `deny.create` | | It creates no file, directory, device, symbolic link or hard link with a matching name. |
 | `deny.rename` | | It renames no file from or to a matching name. |
 | `deny.write` | | It opens no file with a matching name for writing, does not truncate one, and creates no hard link to one. |

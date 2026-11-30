@@ -60,7 +60,29 @@ static __always_inline void dns_debug_inc(__u32 key)
 		__sync_fetch_and_add(value, 1);
 }
 
-static __always_inline void dns_req_live_inc(void)
+static __always_inline bool dns_req_live_inc(void)
+{
+	__u32 key = DNS_DBG_REQ_LIVE, tries;
+	__u64 *live;
+
+	live = bpf_map_lookup_elem(&obs_i_dns_dbg, &key);
+	if (!live)
+		return false;
+#pragma clang loop unroll(disable)
+	for (tries = 0; tries < 8; tries++) {
+		__u64 cur = READ_ONCE(*live);
+
+		if (cur >= DNS_REQ_MAP_ENTRIES) {
+			dns_debug_inc(DNS_DBG_REQ_LRU_EVICT);
+			return false;
+		}
+		if (__sync_val_compare_and_swap(live, cur, cur + 1) == cur)
+			return true;
+	}
+	return false;
+}
+
+static __always_inline void dns_req_live_dec(void)
 {
 	__u32 key = DNS_DBG_REQ_LIVE, tries;
 	__u64 *live;
@@ -72,25 +94,18 @@ static __always_inline void dns_req_live_inc(void)
 	for (tries = 0; tries < 8; tries++) {
 		__u64 cur = READ_ONCE(*live);
 
-		if (cur >= DNS_REQ_MAP_ENTRIES) {
-			dns_debug_inc(DNS_DBG_REQ_LRU_EVICT);
+		if (cur == 0)
 			return;
-		}
-		if (__sync_val_compare_and_swap(live, cur, cur + 1) == cur)
+		if (__sync_val_compare_and_swap(live, cur, cur - 1) == cur)
 			return;
 	}
 }
 
 static __always_inline bool dns_req_delete(const struct dns_request_key *req_key)
 {
-	__u32 key = DNS_DBG_REQ_LIVE;
-	__u64 *live;
-
 	if (bpf_map_delete_elem(&obs_i_dns_req, req_key) != 0)
 		return false;
-	live = bpf_map_lookup_elem(&obs_i_dns_dbg, &key);
-	if (live)
-		__sync_fetch_and_add(live, (__u64)-1);
+	dns_req_live_dec();
 	return true;
 }
 
@@ -453,27 +468,32 @@ static __always_inline void dns_store_pending_query(struct dns_request_key *req_
 						    __u64 now_ns)
 {
 	struct dns_request *existing;
+	bool counted;
 	long err;
 
+	counted = dns_req_live_inc();
 	err = bpf_map_update_elem(&obs_i_dns_req, req_key, req, BPF_NOEXIST);
 	if (err == 0) {
-		dns_req_live_inc();
 		dns_debug_inc(DNS_DBG_QUERY_STORED);
 		return;
 	}
+	if (counted)
+		dns_req_live_dec();
 	if (err == -EEXIST) {
 		existing = bpf_map_lookup_elem(&obs_i_dns_req, req_key);
 		if (!existing || !dns_is_req_stale(existing, now_ns))
 			return;
 		if (dns_req_delete(req_key))
 			dns_debug_inc(DNS_DBG_RESP_STALE);
+		counted = dns_req_live_inc();
 		err = bpf_map_update_elem(&obs_i_dns_req, req_key, req,
 					  BPF_NOEXIST);
 		if (err == 0) {
-			dns_req_live_inc();
 			dns_debug_inc(DNS_DBG_QUERY_STORED);
 			return;
 		}
+		if (counted)
+			dns_req_live_dec();
 		if (err == -EEXIST)
 			return;
 	}

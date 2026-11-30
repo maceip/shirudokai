@@ -282,7 +282,13 @@ def read_policy(path, bits):
 				policy["unix_enforced"] |= bit
 			for pattern in patterns:
 				rule = glob_rule(pattern, f"{where}.deny.unix", allow_slash=True)
-				op_bit = FIM_UNIX_PATH if "/" in pattern else FIM_UNIX
+				if "/" in pattern or pattern.startswith("@"):
+					op_bit = FIM_UNIX_PATH
+				elif (pattern.startswith("*") and pattern.endswith("*")
+				      and len(pattern) > 2):
+					op_bit = FIM_UNIX | FIM_UNIX_PATH
+				else:
+					op_bit = FIM_UNIX
 				add_fim_rule(policy["fim"], rule, bit, op_bit)
 		for op in FIM_OPS:
 			if op not in deny:

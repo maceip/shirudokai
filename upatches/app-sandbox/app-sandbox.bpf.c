@@ -617,8 +617,11 @@ static __noinline bool unix_addr_denied(__u64 sandboxes,
 		return true;
 	if (raw[0] == '\0')
 		raw[0] = '@';
-	else if (len > 1 && raw[len - 1] == '\0')
+	for (i = 0; i < UNIX_PATH_MAX; i++) {
+		if (len <= 1 || raw[len - 1] != '\0')
+			break;
 		len--;
+	}
 	if (!len || len > UNIX_PATH_MAX)
 		return false;
 

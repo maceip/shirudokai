@@ -161,6 +161,11 @@ public final class RuntimeGuardTest {
                 "Payload", "EvilFactory", "http://127.0.0.1:8080/");
         expectRefBlocked(remoteRefable, "Referenceable remote codebase");
 
+        Reference jdkLdapFactoryRef = new Reference(
+                "javax.naming.Context", "com.sun.jndi.ldap.LdapCtxFactory", null);
+        jdkLdapFactoryRef.add(new StringRefAddr("URL", "ldap://127.0.0.1:1389/Exploit"));
+        expectRefBlocked(jdkLdapFactoryRef, "Local Reference naming LdapCtxFactory");
+
         Reference localRef = new Reference(
                 String.class.getName(), LocalConfigFactory.class.getName(), null);
         localRef.add(new StringRefAddr("endpoint", "https://api.internal"));

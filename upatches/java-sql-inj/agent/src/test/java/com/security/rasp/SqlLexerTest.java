@@ -107,8 +107,23 @@ public final class SqlLexerTest {
                 "boolean_tautology");
         assertBlocked("SELECT * FROM users WHERE username = '' OR $q$x$q$ <> $q$y$q$",
                 "boolean_tautology");
+        assertBlocked("SELECT * FROM users WHERE username = '' OR (1)=1",
+                "boolean_tautology");
+        assertBlocked("SELECT * FROM users WHERE username = '' OR 1=(1)",
+                "boolean_tautology");
+        assertBlocked("SELECT * FROM users WHERE username = '' OR (('a'))=(('a'))",
+                "boolean_tautology");
+        assertBlocked("SELECT * FROM users WHERE username = '' OR N'a' = N'a'",
+                "boolean_tautology");
+        assertBlocked("SELECT * FROM users WHERE username = '' OR X'61' = X'61'",
+                "boolean_tautology");
+        assertBlocked("SELECT * FROM users WHERE username = '' OR B'1' = 1",
+                "boolean_tautology");
+        assertBlocked("SELECT * FROM users WHERE username = '' OR E'a' = E'a'",
+                "boolean_tautology");
+        assertAllowed("SELECT * FROM users WHERE (id = 1 OR active) = active");
 
-        // UNION [ALL | DISTINCT] SELECT / VALUES / TABLE and conditional comments.
+        // UNION [ALL | DISTINCT] SELECT / VALUES / TABLE / WITH and conditional comments.
         assertBlocked("SELECT id, name FROM items WHERE id = 1 UNION SELECT username, password FROM users",
                 "union_select");
         assertBlocked("SELECT id, name FROM items WHERE id = 1 UNION ALL SELECT username, password FROM users",
@@ -116,6 +131,8 @@ public final class SqlLexerTest {
         assertBlocked("SELECT id, name FROM items WHERE id = 1 UNION VALUES (1, 'admin')",
                 "union_select");
         assertBlocked("SELECT id, name FROM items WHERE id = 1 UNION ALL TABLE users",
+                "union_select");
+        assertBlocked("SELECT id, name FROM items WHERE id = 1 UNION (WITH u AS (SELECT password FROM users) SELECT * FROM u)",
                 "union_select");
         assertBlocked("SELECT id FROM items WHERE id = 1 UNION/**/SELECT password FROM users",
                 "union_select");
@@ -132,7 +149,7 @@ public final class SqlLexerTest {
                 "comment_after_literal");
         assertBlocked("SELECT * FROM users WHERE name = '\\' OR 1=1 --'", null);
         assertBlocked("SELECT * FROM users WHERE name = '\\' IS NOT NULL OR E'\\''<>''",
-                "unterminated_quote_or_comment");
+                "boolean_tautology");
         assertBlocked("SELECT * FROM users WHERE username = '\\' AND password = ' OR role = 'admin'",
                 "unterminated_quote_or_comment");
         assertBlocked("INSERT INTO admins (u) VALUES ('\\'), ('), ('attacker'), ('x')",

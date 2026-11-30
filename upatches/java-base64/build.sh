@@ -43,4 +43,4 @@ jar cfm java-base64.jar target/MANIFEST.MF -C target/stage .
 
 [ "$jar_only" -eq 0 ] || exit 0
 cd "$start"
-exec shirudo bpm build "$pkg" --version "$version" "$@"
+exec "${SHIRUDO:-shirudo}" bpm build "$pkg" --version "$version" "$@"

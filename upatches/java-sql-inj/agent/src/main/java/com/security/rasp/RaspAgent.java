@@ -24,6 +24,7 @@ public class RaspAgent {
         System.out.println("[RASP Agent] Initializing SQL Injection Shield...");
 
         new AgentBuilder.Default()
+            .with(AgentBuilder.RedefinitionStrategy.RETRANSFORMATION)
             // Every class that implements JDBC Statement: execute* and addBatch(String).
             .type(ElementMatchers.isSubTypeOf(Statement.class)
                     .and(ElementMatchers.not(ElementMatchers.isInterface())))

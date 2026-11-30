@@ -68,6 +68,8 @@ public final class JndiGuard {
 
     private static final Map<String, Object> LOCAL_BINDINGS = new ConcurrentHashMap<>();
     private static volatile boolean installed;
+    private static boolean contextsInstalled;
+    private static boolean referencesInstalled;
 
     private JndiGuard() {}
 
@@ -80,23 +82,25 @@ public final class JndiGuard {
         if (installed) {
             return true;
         }
-        boolean contexts = false;
-        boolean references = false;
-        if (!NamingManager.hasInitialContextFactoryBuilder()) {
-            NamingManager.setInitialContextFactoryBuilder(new GuardContextFactoryBuilder());
-            contexts = true;
-        } else {
-            System.err.println("[SHIRUDO GUARD] jndi: an InitialContextFactoryBuilder is"
-                    + " already set; remote JNDI names are NOT checked");
+        if (!contextsInstalled) {
+            if (!NamingManager.hasInitialContextFactoryBuilder()) {
+                NamingManager.setInitialContextFactoryBuilder(new GuardContextFactoryBuilder());
+                contextsInstalled = true;
+            } else {
+                System.err.println("[SHIRUDO GUARD] jndi: an InitialContextFactoryBuilder is"
+                        + " already set; remote JNDI names are NOT checked");
+            }
         }
-        try {
-            NamingManager.setObjectFactoryBuilder(new GuardObjectFactoryBuilder());
-            references = true;
-        } catch (IllegalStateException e) {
-            System.err.println("[SHIRUDO GUARD] jndi: an ObjectFactoryBuilder is"
-                    + " already set; remote Reference codebases are NOT checked");
+        if (!referencesInstalled) {
+            try {
+                NamingManager.setObjectFactoryBuilder(new GuardObjectFactoryBuilder());
+                referencesInstalled = true;
+            } catch (IllegalStateException e) {
+                System.err.println("[SHIRUDO GUARD] jndi: an ObjectFactoryBuilder is"
+                        + " already set; remote Reference codebases are NOT checked");
+            }
         }
-        installed = contexts && references;
+        installed = contextsInstalled && referencesInstalled;
         return installed;
     }
 
@@ -373,6 +377,7 @@ public final class JndiGuard {
                 if (factoryClassName == null || factoryClassName.isBlank()) {
                     return ref;
                 }
+                checkFactoryClassName(factoryClassName);
                 Class<?> cls;
                 try {
                     cls = loadLocalClass(factoryClassName.trim());

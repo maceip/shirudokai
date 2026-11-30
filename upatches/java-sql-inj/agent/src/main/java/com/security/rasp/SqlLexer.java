@@ -169,6 +169,15 @@ public final class SqlLexer {
                 continue;
             }
 
+            // SQL N'...' national string, X'...' hex string, and B'...' bit-string literals.
+            if ((c == 'N' || c == 'n' || c == 'X' || c == 'x' || c == 'B' || c == 'b')
+                    && (i == 0 || !isIdentPart(sql.charAt(i - 1)))
+                    && i + 1 < n && sql.charAt(i + 1) == '\'') {
+                boolean esc = (c == 'N' || c == 'n') && backslashEscape;
+                i = readQuoted(sql, i + 1, '\'', esc, TokenType.STRING, out);
+                continue;
+            }
+
             // Single-quoted string literal: handles '' and \' and \\.
             if (c == '\'') {
                 i = readQuoted(sql, i, '\'', backslashEscape, TokenType.STRING, out);
@@ -417,14 +426,34 @@ public final class SqlLexer {
             return analyze(tokenize(sql, false, false, true));
         }
         Analysis escaped = analyze(tokenize(sql, true, false, false));
-        if (escaped.malicious || sql == null || sql.indexOf('\\') < 0) {
+        if (escaped.malicious || sql == null) {
             return escaped;
         }
-        Analysis literal = analyze(tokenize(sql, false, false, false));
-        if (literal.malicious) {
-            return literal;
+        if (sql.indexOf('\\') >= 0 || hasPostgresEscapeLiteral(sql)) {
+            Analysis literal = analyze(tokenize(sql, false, false, true));
+            if (literal.malicious) {
+                return literal;
+            }
+            if (sql.indexOf('\\') >= 0) {
+                Analysis ansi = analyze(tokenize(sql, false, false, false));
+                if (ansi.malicious) {
+                    return ansi;
+                }
+            }
         }
         return escaped;
+    }
+
+    private static boolean hasPostgresEscapeLiteral(String sql) {
+        final int n = sql.length();
+        for (int i = 0; i + 1 < n; i++) {
+            char c = sql.charAt(i);
+            if ((c == 'E' || c == 'e') && sql.charAt(i + 1) == '\''
+                    && (i == 0 || !isIdentPart(sql.charAt(i - 1)))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Analysis analyze(List<Token> raw) {
@@ -470,7 +499,7 @@ public final class SqlLexer {
                 return new Analysis(true, "stacked_statement", raw);
             }
 
-            // UNION [ALL | DISTINCT] [(]* (SELECT | VALUES | TABLE)
+            // UNION [ALL | DISTINCT] [(]* (SELECT | VALUES | TABLE | WITH)
             if (cur.type == TokenType.WORD && "UNION".equals(cur.upper)) {
                 int j = i + 1;
                 if (j < m && significant.get(j).type == TokenType.WORD
@@ -484,7 +513,8 @@ public final class SqlLexer {
                 if (j < m && significant.get(j).type == TokenType.WORD
                         && ("SELECT".equals(significant.get(j).upper)
                         || "VALUES".equals(significant.get(j).upper)
-                        || "TABLE".equals(significant.get(j).upper))) {
+                        || "TABLE".equals(significant.get(j).upper)
+                        || "WITH".equals(significant.get(j).upper))) {
                     return new Analysis(true, "union_select", raw);
                 }
             }
@@ -496,10 +526,12 @@ public final class SqlLexer {
                     || (cur.type == TokenType.OPERATOR && "&&".equals(cur.value));
             if (isOr || isAnd) {
                 int j = i + 1;
+                int openParens = 0;
                 while (j < m && significant.get(j).type == TokenType.LPAREN) {
                     j++;
+                    openParens++;
                 }
-                if (j < m && isTautologyAt(significant, j, isOr)) {
+                if (j < m && isTautologyAt(significant, j, openParens, isOr)) {
                     return new Analysis(true, "boolean_tautology", raw);
                 }
             }
@@ -572,7 +604,8 @@ public final class SqlLexer {
                 && ("TRUE".equals(t.upper) || "FALSE".equals(t.upper));
     }
 
-    private static boolean isTautologyAt(List<Token> toks, int pos, boolean fromOr) {
+    private static boolean isTautologyAt(List<Token> toks, int pos,
+                                         int openParens, boolean fromOr) {
         final int m = toks.size();
         Token left = toks.get(pos);
         SignedNum leftNum = readSignedNumber(toks, pos);
@@ -602,6 +635,12 @@ public final class SqlLexer {
         }
 
         int opIdx = (leftNum != null) ? leftNum.nextIdx : pos + 1;
+        int closed = 0;
+        while (closed < openParens && opIdx < m
+                && toks.get(opIdx).type == TokenType.RPAREN) {
+            opIdx++;
+            closed++;
+        }
         if (opIdx >= m) {
             return false;
         }
@@ -657,12 +696,15 @@ public final class SqlLexer {
                 && ("LIKE".equals(toks.get(likeIdx).upper)
                 || "ILIKE".equals(toks.get(likeIdx).upper))) {
             int patIdx = likeIdx + 1;
+            while (patIdx < m && toks.get(patIdx).type == TokenType.LPAREN) {
+                patIdx++;
+            }
             if (patIdx < m && toks.get(patIdx).type == TokenType.STRING) {
                 String lhsLiteral = null;
                 if (leftNum == null && left.type == TokenType.STRING) {
                     lhsLiteral = left.value;
                 } else if (leftNum != null) {
-                    lhsLiteral = toks.get(opIdx - 1).value;
+                    lhsLiteral = toks.get(pos).value;
                 }
                 if (lhsLiteral != null) {
                     boolean ci = "ILIKE".equals(toks.get(likeIdx).upper);
@@ -678,6 +720,9 @@ public final class SqlLexer {
         }
 
         int rhsStart = opIdx + 1;
+        while (rhsStart < m && toks.get(rhsStart).type == TokenType.LPAREN) {
+            rhsStart++;
+        }
         if (rhsStart >= m) {
             return false;
         }

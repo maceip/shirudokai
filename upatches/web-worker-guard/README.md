@@ -12,10 +12,10 @@ against post-exploitation command execution and web-shell drop writes.
 bit runs:
 
 - `lsm.s/bprm_check_security` refuses (`-EACCES`) executing interactive or
-  command shells (`sh`, `bash`, `dash`, `ash`, `zsh`, `ksh`, `csh`, `tcsh`,
-  `busybox`), network fetch/relay tools (`curl`, `wget`, `nc`, `ncat`,
-  `netcat`, `socat`) and general scripting runtimes (`python*`, `perl`,
-  `perl5*`).
+  command shells (`sh`, `bash`, `dash`, `ash`, `zsh`, `ksh`, `ksh93`, `mksh`,
+  `csh`, `bsd-csh`, `tcsh`, `busybox`), network fetch/relay tools (`curl`,
+  `wget`, `nc`, `nc.openbsd`, `nc.traditional`, `ncat`, `netcat`, `socat`)
+  and general scripting runtimes (`python*`, `perl`, `perl5*`).
 - `lsm/file_open` refuses (`-EACCES`) opening files ending in `.php`,
   `.php0`..`.php9`, `.pht`, `.phtml`, `.phar` or `.sh` (case-insensitively)
   with `FMODE_WRITE`.

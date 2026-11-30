@@ -127,11 +127,14 @@ static __always_inline bool exec_name_denied(struct dentry *dentry)
 			return true;
 		break;
 	case 4:
-		/* bash, dash, tcsh, curl, wget, ncat, perl */
+		/* bash, dash, tcsh, mksh, curl, wget, ncat, perl */
 		if ((name[0] == 'b' || name[0] == 'd') &&
 		    name[1] == 'a' && name[2] == 's' && name[3] == 'h')
 			return true;
 		if (name[0] == 't' && name[1] == 'c' &&
+		    name[2] == 's' && name[3] == 'h')
+			return true;
+		if (name[0] == 'm' && name[1] == 'k' &&
 		    name[2] == 's' && name[3] == 'h')
 			return true;
 		if (name[0] == 'c' && name[1] == 'u' &&
@@ -148,9 +151,12 @@ static __always_inline bool exec_name_denied(struct dentry *dentry)
 			return true;
 		break;
 	case 5:
-		/* socat */
+		/* socat, ksh93 */
 		if (name[0] == 's' && name[1] == 'o' && name[2] == 'c' &&
 		    name[3] == 'a' && name[4] == 't')
+			return true;
+		if (name[0] == 'k' && name[1] == 's' && name[2] == 'h' &&
+		    name[3] == '9' && name[4] == '3')
 			return true;
 		break;
 	case 6:
@@ -160,10 +166,31 @@ static __always_inline bool exec_name_denied(struct dentry *dentry)
 			return true;
 		break;
 	case 7:
-		/* busybox */
+		/* busybox, bsd-csh */
 		if (name[0] == 'b' && name[1] == 'u' && name[2] == 's' &&
 		    name[3] == 'y' && name[4] == 'b' && name[5] == 'o' &&
 		    name[6] == 'x')
+			return true;
+		if (name[0] == 'b' && name[1] == 's' && name[2] == 'd' &&
+		    name[3] == '-' && name[4] == 'c' && name[5] == 's' &&
+		    name[6] == 'h')
+			return true;
+		break;
+	case 10:
+		/* nc.openbsd */
+		if (name[0] == 'n' && name[1] == 'c' && name[2] == '.' &&
+		    name[3] == 'o' && name[4] == 'p' && name[5] == 'e' &&
+		    name[6] == 'n' && name[7] == 'b' && name[8] == 's' &&
+		    name[9] == 'd')
+			return true;
+		break;
+	case 14:
+		/* nc.traditional */
+		if (name[0] == 'n' && name[1] == 'c' && name[2] == '.' &&
+		    name[3] == 't' && name[4] == 'r' && name[5] == 'a' &&
+		    name[6] == 'd' && name[7] == 'i' && name[8] == 't' &&
+		    name[9] == 'i' && name[10] == 'o' && name[11] == 'n' &&
+		    name[12] == 'a' && name[13] == 'l')
 			return true;
 		break;
 	default:

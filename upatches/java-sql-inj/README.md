@@ -6,14 +6,16 @@ Byte Buddy agent that instruments JDBC `Statement` (`execute*`,
 implementations and inspects SQL strings with `SqlLexer`, a
 deterministic single-pass state-machine SQL lexer with no regular
 expressions or backtracking. It detects structural SQL injection across
-single-quoted (`'...'`), double-quoted (`"..."`), backtick (`` `...` ``)
-and PostgreSQL/H2 dollar-quoted (`$$...$$`, `$tag$...$tag$`) tokens,
-escaped quotes (`''`, `\'`, including two-parameter `\'` split
-smuggling), `--`, `#` and `/*...*/` comments, MySQL `/*! ... */` and
-MariaDB `/*M! ... */` conditional comments, stacked statements (`;`),
-`UNION` (`SELECT`, `VALUES`, `TABLE`) queries, and boolean, signed
+single-quoted (`'...'`, `N'...'`, `X'...'`, `B'...'`, `E'...'`),
+double-quoted (`"..."`), backtick (`` `...` ``) and PostgreSQL/H2
+dollar-quoted (`$$...$$`, `$tag$...$tag$`) tokens, escaped quotes (`''`,
+`\'`, including two-parameter `\'` split smuggling), `--`, `#` and
+`/*...*/` comments, MySQL `/*! ... */` and MariaDB `/*M! ... */`
+conditional comments, stacked statements (`;`), `UNION` (`SELECT`,
+`VALUES`, `TABLE`, `WITH`) queries, and boolean, parenthesized, signed
 numeric, `IS [NOT] NULL` or `LIKE '%'` tautologies (`OR 1=1`,
-`OR -1=-1`, `'a'!='b'`, `OR NULL IS NULL`, `OR 'a' LIKE '%'`).
+`OR (1)=1`, `OR -1=-1`, `'a'!='b'`, `OR NULL IS NULL`,
+`OR 'a' LIKE '%'`).
 
 The agent does not know which database reads a statement by default.
 MySQL and MariaDB take `\'` in a string as an escaped quote; PostgreSQL

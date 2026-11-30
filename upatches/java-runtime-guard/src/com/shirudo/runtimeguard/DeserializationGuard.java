@@ -41,6 +41,8 @@ public final class DeserializationGuard {
     };
 
     private static volatile boolean installed;
+    private static boolean filterInstalled;
+    private static boolean factoryInstalled;
 
     private DeserializationGuard() {}
 
@@ -52,34 +54,35 @@ public final class DeserializationGuard {
         if (installed) {
             return true;
         }
-        ObjectInputFilter existing = ObjectInputFilter.Config.getSerialFilter();
-        ObjectInputFilter combined = withGuard(existing);
-        boolean filterSet = false;
-        try {
-            ObjectInputFilter.Config.setSerialFilter(combined);
-            filterSet = true;
-        } catch (IllegalStateException e) {
-            System.err.println("[SHIRUDO GUARD] deser: the JVM-wide serial filter is"
-                    + " already set; gadget classes may NOT be rejected on existing streams");
+        if (!filterInstalled) {
+            ObjectInputFilter existing = ObjectInputFilter.Config.getSerialFilter();
+            ObjectInputFilter combined = withGuard(existing);
+            try {
+                ObjectInputFilter.Config.setSerialFilter(combined);
+                filterInstalled = true;
+            } catch (IllegalStateException e) {
+                System.err.println("[SHIRUDO GUARD] deser: the JVM-wide serial filter is"
+                        + " already set; relying on the serial filter factory");
+            }
         }
-
-        BinaryOperator<ObjectInputFilter> prevFactory =
-                ObjectInputFilter.Config.getSerialFilterFactory();
-        BinaryOperator<ObjectInputFilter> guardFactory = (current, next) -> {
-            ObjectInputFilter delegated = (prevFactory != null)
-                    ? prevFactory.apply(current, next)
-                    : next;
-            return withGuard(delegated);
-        };
-        boolean factorySet = false;
-        try {
-            ObjectInputFilter.Config.setSerialFilterFactory(guardFactory);
-            factorySet = true;
-        } catch (IllegalStateException e) {
-            System.err.println("[SHIRUDO GUARD] deser: the JVM-wide serial filter factory"
-                    + " is already set; per-stream filters can override the guard");
+        if (!factoryInstalled) {
+            BinaryOperator<ObjectInputFilter> prevFactory =
+                    ObjectInputFilter.Config.getSerialFilterFactory();
+            BinaryOperator<ObjectInputFilter> guardFactory = (current, next) -> {
+                ObjectInputFilter delegated = (prevFactory != null)
+                        ? prevFactory.apply(current, next)
+                        : next;
+                return withGuard(delegated);
+            };
+            try {
+                ObjectInputFilter.Config.setSerialFilterFactory(guardFactory);
+                factoryInstalled = true;
+            } catch (IllegalStateException e) {
+                System.err.println("[SHIRUDO GUARD] deser: the JVM-wide serial filter factory"
+                        + " is already set; per-stream filters can override the guard");
+            }
         }
-        installed = filterSet && factorySet;
+        installed = factoryInstalled || filterInstalled;
         return installed;
     }
 
