@@ -4,9 +4,9 @@
 </picture>
 <br/><br/>
 
-shirudo is a BPF security platform for Linux. After boot-time
-initialization, it allows userspace to load BPF programs only through
-signed loaders. Operators ship signed micropatches, called
+shirudo is a BPF-based security platform for Linux. After boot-time
+initialization, it restricts BPF program loads from userspace to signed
+loaders. Operators ship signed micropatches, called
 [upatches](https://docs.shirudo.dev/upatches/learn/concepts.html),
 and verify a target's measured upatch state with TPM-signed evidence.
 
@@ -20,21 +20,23 @@ Read the announcements of shirudo on the blogs of
 
 - [Try shirudo in a local VM](https://docs.shirudo.dev/start/quickstart.html).
   The VM uses a software TPM.
-- [Read the documentation](https://docs.shirudo.dev/).
+- [Read the documentation](https://docs.shirudo.dev/), or walk through a
+  five-line BPF shield in
+  [`docs/five-lines-of-bpf`](docs/five-lines-of-bpf/index.html).
 
 shirudo is pre-release. Production targets require a Linux kernel with
 the signed-loader ABI and shirudo's kernel patches, plus a TPM 2.0. See the
 [system requirements](https://docs.shirudo.dev/operate/plan/system-requirements.html).
 
-CI runs all test tiers on x86-64 and unit, lint, and functional target
-VM tests on arm64. Target validation for riscv64 is pending.
+CI runs all test tiers on x86-64 and host tests on arm64. The test VM
+also boots locally on arm64. Target validation for riscv64 is pending.
 The operator and target may use different architectures. See
 [architecture support](https://docs.shirudo.dev/contribute/arch-support.html).
 
 ## Use cases
 
 - **Runtime security and observability.** Observe process executions,
-  network activity, and privilege changes with the included
+  network activity, DNS queries, and privilege changes with the included
   [`kernel-obs` package](upatches/kernel-obs/README.md).
 - **Live mitigations.** Use BPF upatches to block vulnerable paths at kernel
   hooks or Java upatches to guard application code.
@@ -48,7 +50,10 @@ The operator and target may use different architectures. See
 - **Boot-time enforcement.** On production targets, enforcement starts
   when `shirudo init` attaches its guards from the initrd. The guards
   protect shirudo's runtime and state from root on the target without
-  the operator's signing key.
+  the operator's signing key. A runtime image may set
+  `enforcement.mode = shared` so host workloads keep `bpf()` for
+  non-LSM objects while shirudo guards its own maps, programs, links
+  and private `bpffs`.
 - **Signed and sealed BPF.** BPF upatch loads and unloads go through
   loaders that the kernel verifies against the sealed `.bpf` keyring.
 - **Signed Java agents.** shirudo verifies Java upatches in userspace.
@@ -67,18 +72,53 @@ The operator and target may use different architectures. See
 The [threat model](https://docs.shirudo.dev/security/threat-model.html)
 states where each of these mechanisms stops.
 
-## Extensions
+## Included packages
 
-- **Kernel readiness and pre-flight hardening.** Checks `lsm/mm_read_access` and carried-patch prerequisites (`test-kernel-patches`), and enforces 32-bit compatibility, hibernation, and mounted block-device pre-flight checks.
-- **Shared enforcement mode.** Selects `enforcement.mode = shared` in runtime bootstrap so root retains `bpf()` for host workloads such as Cilium while shirudo seals and guards its own objects, maps, and links.
-- **Cloud vTPM attestation and arm64 VM CI.** Verifies AWS NitroTPM and GCP Shielded VM endorsement public keys (`shirudo attest verify --ek-pub`, `shirudo attest challenge --ek-pub`, `shirudo attest ek-name`), presents RSA endorsement keys for pinning (`shirudo attest --ek-rsa`), and runs functional target VM shards on arm64.
-- **Curated CVE shield feed and multi-arch `kernel-cve`.** Verifies and matches offline ML-DSA-87 signed vulnerability feeds (`shirudo bpm feed verify|list|match`) and ships CO-RE multi-architecture [`kernel-cve`](upatches/kernel-cve) detectors and mitigations.
-- **Signed observe mode and reproducer checks.** Builds signed audit-only upatches (`shirudo build --observe` over `shirudo_observe_mode`) and checks benign-versus-exploit behavior and call stacks before enforcement (`shirudo upatch check --after-benign`).
-- **Application runtime shields.** Ships a deterministic SQL lexer ([`java-sql-inj`](upatches/java-sql-inj/README.md)), a JVM JNDI and JEP 415 deserialization guard ([`java-runtime-guard`](upatches/java-runtime-guard/README.md)), and a BPF LSM shield for web workers ([`web-worker-guard`](upatches/web-worker-guard/README.md)).
-- **Pod and LLM agent sandboxes.** Scopes [`app-sandbox`](upatches/app-sandbox/README.md) rules to ancestor cgroup IDs, restricts socket families, TCP/UDP ports, `ptrace`, and file reads, and blocks cloud metadata and credential paths in [`llm-agent.toml`](upatches/app-sandbox/llm-agent.toml).
-- **Key rotation, running-target epoch floor, and FIPS provider mode.** Adds key rotation and time-bounded v2 vouches (`shirudo keys rotate`, `shirudo keys vouch --expires-days`), a best-effort running-target `security.epoch` floor, and an operator `FIPS=1` OpenSSL provider build profile (operator build only, not validated as built).
-- **TPM-signed telemetry, `upatch events`, and hardened DNS parsing.** Signs OTLP exports with the TPM attestation key, exports shield hit metrics, reads one-shot BTF-formatted ring buffers (`shirudo upatch events`), and hardens [`kernel-obs`](upatches/kernel-obs/README.md) DNS wire parsing.
-- **TCX dataplane, netdev filters, and `struct_ops` upatches.** Attaches chained `tcx/ingress` and `tcx/egress` programs, filters XDP and TCX targets by interface or driver globs (`ifname=`, `driver=`), and signs `.struct_ops.link` loader metadata (R&D).
+| Package | Kind | Purpose |
+|---|---|---|
+| [`kernel-obs`](upatches/kernel-obs/README.md) | BPF (`lsm`, `cgroup_skb`) | Process, socket, listener, file, privilege and DNS telemetry in BPF arenas |
+| [`kernel-cve`](upatches/kernel-cve/manifest.json) | BPF (`kprobe`, `fexit`, `lsm`) | Four multi-architecture CO-RE CVE detectors and two `AF_ALG` mitigations |
+| [`app-sandbox`](upatches/app-sandbox/README.md) | BPF (`lsm`) | File, socket-family, CIDR, port, `AF_UNIX` and `ptrace` confinement for `apache`, `php-fpm`, Pod `cgroup_ids` and [`llm-agent.toml`](upatches/app-sandbox/llm-agent.toml) |
+| [`web-worker-guard`](upatches/web-worker-guard/README.md) | BPF (`lsm`) | Shell, network-relay and writable-script denials for labeled PHP, Apache and nginx workers |
+| [`java-sql-inj`](upatches/java-sql-inj/README.md) | Java agent | Single-pass state-machine JDBC SQL injection lexer in `observe` or `enforce` mode |
+| [`java-runtime-guard`](upatches/java-runtime-guard/README.md) | Java agent | JDK 21+ `NamingManager` remote-JNDI block and JEP 415 deserialization gadget filter |
+| [`java-base64`](upatches/java-base64/README.md) | Java agent | Example `java.util.Base64` instrumentation package |
+
+Local verification harnesses for CVE-2026-23111 (`nf_tables` catch-all
+refcount) and CVE-2026-47864 (Java deserialization) live under
+[`testing/poc/`](testing/poc/verify.sh).
+
+## Enforcement, attestation and lifecycle
+
+- `shirudo init` checks `lsm/mm_read_access`, carried kernel patches
+  `0020` to `0024`, disabled 32-bit compat, disabled hibernation and
+  `EBUSY` on mounted block devices before attaching enforcement.
+- `shirudo build --observe` compiles a BPF shield with signed
+  `shirudo_observe_mode` in `.rodata` (shown by `upatch info`, `status`
+  and `attest verify`), `shirudo upatch check` verifies exploit hits,
+  clean benign runs and zero missed runs from snapshots or
+  `BPF_PROG_TEST_RUN`, and `shirudo upatch events` drains pinned
+  `ringbuf` maps in one bounded pass.
+- `shirudo bpm feed` (`sign`, `verify`, `list`, `match`) signs and
+  verifies offline ML-DSA-87 CVE shield feeds against enrolled
+  non-revoked keys and host kernel selectors.
+- `shirudo attest challenge --ek-pub`, `attest verify --ek-pub`,
+  `attest ek-name` and `attest --ek-rsa` verify cloud vTPM endorsement
+  keys on AWS NitroTPM and GCP Shielded VMs when the vTPM holds no
+  manufacturer EK certificate.
+- `map_export.tpm_sign` quotes OTLP exports for offline verification by
+  `shirudo-quote-check --otel` (`shirudo-otel-check`), and shield
+  counter maps export `shirudo.shield.hits` and
+  `shirudo.shield.activity` metrics.
+- `shirudo keys rotate` generates a next ML-DSA-87 keypair and signs a
+  v1 or expiring v2 vouch (`--expires-days`, checked when staging or
+  updating a config without consulting the wall clock at boot),
+  `security.epoch` sets a running-target config rollback floor,
+  `make FIPS=1` builds the operator binary against OpenSSL's FIPS
+  provider (not a FIPS-validated module), and `shirudo build` supports
+  `tcx/ingress` and `tcx/egress` with `:ifname=` and `:driver=` globs
+  plus `struct_ops` metadata (awaiting kernel signed-loader `struct_ops`
+  support).
 
 ## How it works
 
