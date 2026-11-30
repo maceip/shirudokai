@@ -24,7 +24,8 @@ openssl list -public-key-algorithms 2>/dev/null | grep -qi 'ML-DSA' ||
 REPO=$(cd .. && pwd)
 S="$REPO/shirudo"
 WORK=$(mktemp -d)
-trap 'rm -rf "$WORK"' EXIT HUP INT TERM
+trap 'rm -rf "$WORK"' EXIT
+trap 'exit 1' HUP INT TERM
 
 mkdir -p "$WORK/pkg"
 cp -R "$REPO/upatches/kernel-obs/." "$WORK/pkg/"

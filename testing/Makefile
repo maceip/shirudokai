@@ -118,6 +118,8 @@ TEST_VM_BUNDLE_SOURCES := $(sort $(wildcard \
 	$(ROOT)/testing/fixtures/decoders/* \
 	$(ROOT)/upatches/kernel-obs/*.c $(ROOT)/upatches/kernel-obs/*.h $(ROOT)/upatches/kernel-obs/*.list \
 		$(ROOT)/upatches/kernel-obs/*.py $(ROOT)/upatches/kernel-obs/Beefile \
+	$(ROOT)/upatches/kernel-cve/sources/*/*/*.bpf.c \
+	$(ROOT)/upatches/kernel-cve/sources/*/reproducer/*.py \
 	$(ROOT)/upatches/kernel-obs/decoders/*))
 # The host's util/version_id.c is no input: every build of the host's
 # writes it, and the bundle's build writes its own.

@@ -38,7 +38,8 @@ cleanup()
 	fi
 	rm -rf "$WORK"
 }
-trap cleanup EXIT HUP INT TERM
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 [ -s "$KP" ] && [ -s "$KP_UNLOAD" ] || test_skip_all "missing scope kprobe fixture"
 require_loaded shirudo-test-basic || test_skip_all "cannot load the basic fixture"
 [ ! -e "$B/shirudo-test-scope-kprobe" ] || test_skip_all "scope kprobe fixture is loaded"

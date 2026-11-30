@@ -278,8 +278,8 @@ static void cloud_ek_pub_vouches_challenge_and_verify(void)
 	pol.ek_key = &ek_key;
 	ASSERT_EQ(attest_challenge_make(doc, len, &pol, cred, &chal, &out_len,
 					&out_cap, report, sizeof(report)), 0);
-	EXPECT_TRUE(span_find(report, strlen(report),
-			      "  OK    endorsement key: matches cloud public key\n") != NULL);
+	EXPECT_TRUE(!!span_find(report, strlen(report),
+				"  OK    endorsement key: matches cloud public key\n"));
 	xfree(chal, out_cap);
 	chal = NULL;
 
@@ -288,21 +288,21 @@ static void cloud_ek_pub_vouches_challenge_and_verify(void)
 	EXPECT_EQ(attest_challenge_make(doc, len, &pol, cred, &chal, &out_len,
 					&out_cap, report, sizeof(report)),
 		  -EKEYREJECTED);
-	EXPECT_TRUE(span_find(report, strlen(report),
-			      "  FAIL  endorsement key: matches cloud public key\n") != NULL);
+	EXPECT_TRUE(!!span_find(report, strlen(report),
+				"  FAIL  endorsement key: matches cloud public key\n"));
 
 	/* attest_verify checks --ek-pub and reports OK vs FAIL. */
 	expect.ek_key = &ek_key;
 	EXPECT_EQ(attest_verify(doc, len, &expect, report, sizeof(report)),
 		  -EKEYREJECTED);
-	EXPECT_TRUE(span_find(report, strlen(report),
-			      "  OK    endorsement key: matches cloud public key\n") != NULL);
+	EXPECT_TRUE(!!span_find(report, strlen(report),
+				"  OK    endorsement key: matches cloud public key\n"));
 
 	expect.ek_key = &wrong_key;
 	EXPECT_EQ(attest_verify(doc, len, &expect, report, sizeof(report)),
 		  -EKEYREJECTED);
-	EXPECT_TRUE(span_find(report, strlen(report),
-			      "  FAIL  endorsement key: matches cloud public key\n") != NULL);
+	EXPECT_TRUE(!!span_find(report, strlen(report),
+				"  FAIL  endorsement key: matches cloud public key\n"));
 }
 
 static void ek_rsa_option_selects_and_warns(void)
@@ -360,7 +360,7 @@ static void upatch_load_observe_mode_shows_in_verify(void)
 		0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08,
 		0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f, 0x10,
 	};
-	static const char * const obs[] = { "obs-shield" };
+	static const char *const obs[] = { "obs-shield" };
 	struct attest_expect expect = {
 		.nonce = nonce,
 		.nonce_len = sizeof(nonce),
@@ -390,9 +390,9 @@ static void upatch_load_observe_mode_shows_in_verify(void)
 
 	EXPECT_EQ(attest_verify(doc, len, &expect, report, sizeof(report)),
 		  -EKEYREJECTED);
-	EXPECT_TRUE(span_find(report, strlen(report),
-			      "  NOTE  expected upatch obs-shield: observe mode\n") != NULL);
-	EXPECT_TRUE(span_find(report, strlen(report), "(observe)\n") != NULL);
+	EXPECT_TRUE(!!span_find(report, strlen(report),
+				"  NOTE  expected upatch obs-shield: observe mode\n"));
+	EXPECT_TRUE(!!span_find(report, strlen(report), "(observe)\n"));
 
 	memcpy(doc + pos, bad_mode, sizeof(bad_mode) - 1);
 	EXPECT_EQ(attest_verify(doc, len, &expect, report, sizeof(report)),

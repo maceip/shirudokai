@@ -6,8 +6,8 @@
  * length a caller can pass: the policy digests, PolicyPCR's for every mask
  * and the register's for every count of PCR values, the object, NV and
  * qualified names, cpHash, the writer's authorization hash and the OTLP
- * origin digest only hash whole inputs into whole outputs, with a nonce or
- * printable boot ID of 1 to 64 bytes.
+ * origin digest only hash whole inputs into whole outputs, with a nonce of
+ * 1 to 64 bytes.
  */
 
 #include "proof.h"

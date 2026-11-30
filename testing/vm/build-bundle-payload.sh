@@ -1026,6 +1026,15 @@ alg_splice_block_payload="$($REPO_ROOT/shirudo upatch info \
 copyfail_detector_payload="$($REPO_ROOT/shirudo upatch info \
 	"$TMP_DIR/fixtures/cve-2026-31431-copyfail-detector.upatch" --json |
 	python3 -c 'import json,sys; print(json.load(sys.stdin)["payload_sha256"])')"
+netem_detector_payload="$($REPO_ROOT/shirudo upatch info \
+	"$TMP_DIR/fixtures/cve-2026-31675-netem-detector.upatch" --json |
+	python3 -c 'import json,sys; print(json.load(sys.stdin)["payload_sha256"])')"
+rpl_detector_payload="$($REPO_ROOT/shirudo upatch info \
+	"$TMP_DIR/fixtures/cve-2026-63984-rpl-detector.upatch" --json |
+	python3 -c 'import json,sys; print(json.load(sys.stdin)["payload_sha256"])')"
+e1000_tbi_detector_payload="$($REPO_ROOT/shirudo upatch info \
+	"$TMP_DIR/fixtures/cve-2025-71093-e1000-tbi-detector.upatch" --json |
+	python3 -c 'import json,sys; print(json.load(sys.stdin)["payload_sha256"])')"
 observability_payload="$($REPO_ROOT/shirudo upatch info \
 	"$TMP_DIR/fixtures/kernel-obs.upatch" --json |
 	python3 -c 'import json,sys; print(json.load(sys.stdin)["payload_sha256"])')"
@@ -1092,6 +1101,9 @@ kernel-obs $observability_payload kernel-obs.unload.upatch
 cve-2026-31431-af-alg-block $af_alg_block_payload cve-2026-31431-af-alg-block.unload.upatch
 cve-2026-31431-alg-splice-block $alg_splice_block_payload cve-2026-31431-alg-splice-block.unload.upatch
 cve-2026-31431-copyfail-detector $copyfail_detector_payload cve-2026-31431-copyfail-detector.unload.upatch
+cve-2026-31675-netem-detector $netem_detector_payload cve-2026-31675-netem-detector.unload.upatch
+cve-2026-63984-rpl-detector $rpl_detector_payload cve-2026-63984-rpl-detector.unload.upatch
+cve-2025-71093-e1000-tbi-detector $e1000_tbi_detector_payload cve-2025-71093-e1000-tbi-detector.unload.upatch
 kernel-obs $observability_anomaly_payload kernel-obs-cred-anomaly.unload.upatch
 shirudo-test-uprobe-multi $uprobe_payload shirudo-test-uprobe-multi.unload.upatch
 shirudo-test-uretprobe-multi $uretprobe_payload shirudo-test-uretprobe-multi.unload.upatch

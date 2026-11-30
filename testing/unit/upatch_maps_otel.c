@@ -524,6 +524,8 @@ static void gzip_signed_post_roundtrips_through_quote_check(void)
 	close(listen_fd);
 
 	ASSERT_EQ(setenv("OTEL_EXPORTER_OTLP_COMPRESSION", "gzip", 1), 0);
+	ASSERT_EQ(setenv("NO_PROXY", "127.0.0.1", 1), 0);
+	ASSERT_EQ(setenv("no_proxy", "127.0.0.1", 1), 0);
 	otel_set_quote_fn_for_test(software_quote_cb, &ak);
 	send_rc = otel_send_log_string(&opts, "shirudo.status",
 				       "shirudo.status.report", 9, "INFO",
@@ -531,6 +533,13 @@ static void gzip_signed_post_roundtrips_through_quote_check(void)
 				       "shirudo.status", "ok");
 	otel_set_quote_fn_for_test(NULL, NULL);
 	unsetenv("OTEL_EXPORTER_OTLP_COMPRESSION");
+	unsetenv("NO_PROXY");
+	unsetenv("no_proxy");
+	if (send_rc != 0) {
+		close(pfd[0]);
+		kill(pid, SIGKILL);
+		waitpid(pid, &status, 0);
+	}
 	ASSERT_EQ(send_rc, 0);
 
 	while (got < sizeof(cap)) {

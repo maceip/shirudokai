@@ -25,16 +25,19 @@ done
 
 WORK=$(mktemp -d) || test_skip_all "cannot make a scratch directory"
 MNT=$WORK/mnt
-PROBE_PID=
 cleanup() {
-	if [ -n "$PROBE_PID" ]; then
-		kill "$PROBE_PID" 2>/dev/null || :
-		wait "$PROBE_PID" 2>/dev/null || :
+	if [ -s "$WORK/probe.pid" ]; then
+		pid=$(cat "$WORK/probe.pid" 2>/dev/null || :)
+		if [ -n "$pid" ]; then
+			kill "$pid" 2>/dev/null || :
+			wait "$pid" 2>/dev/null || :
+		fi
 	fi
 	umount "$MNT" 2>/dev/null || :
 	rm -rf "$WORK" 2>/dev/null || :
 }
 trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
 python3 -c '
 import os, sys
@@ -123,12 +126,16 @@ test_expect_success '0022: lsm.s/inode_copy_up refuses overlay copy-up of an unc
 test_expect_success '0024: lsm/mm_read_access refuses read-only /proc/<pid> inspection under root' '
 	"$POLICY" wait "$WORK/ready" &
 	PROBE_PID=$!
+	printf "%s\n" "$PROBE_PID" >"$WORK/probe.pid"
 	for _ in $(seq 100); do
 		[ -s "$WORK/ready" ] && break
 		sleep 0.05
 	done &&
 	[ -s "$WORK/ready" ] &&
-	[ "$(./$H mm-read "$PROBE_PID")" = ok ]
+	[ "$(./$H mm-read "$PROBE_PID")" = ok ] &&
+	kill "$PROBE_PID" 2>/dev/null &&
+	{ wait "$PROBE_PID" 2>/dev/null || :; } &&
+	rm -f "$WORK/probe.pid"
 '
 
 test_done

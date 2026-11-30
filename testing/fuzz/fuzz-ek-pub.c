@@ -6,6 +6,8 @@
  * and base64 TPM2B_PUBLIC) and presented-key template matching.
  */
 
+#include "fuzz.h"
+
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,7 +15,6 @@
 #include <shirudo/byteorder.h>
 
 #include "ek_cloud.h"
-#include "fuzz.h"
 
 int LLVMFuzzerTestOneInput(const __u8 *data, size_t size)
 {

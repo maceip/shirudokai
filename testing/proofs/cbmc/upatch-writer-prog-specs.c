@@ -43,6 +43,7 @@ static char *xdp_strchr(const char *s, int c)
 		return NULL;
 	return strchr(s, c);
 }
+
 #define strchr xdp_strchr
 #endif
 #include "../../../tools/shirudo-build/package.c"

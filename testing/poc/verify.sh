@@ -25,9 +25,17 @@ LC_ALL=C
 export LC_ALL
 
 DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+TMPDIR=${TMPDIR:-/tmp}
 TMPDIR=${TMPDIR%/}
 WHICH=${1:-both}
 STATUS=0
+LOG=
+
+cleanup() {
+	[ -z "$LOG" ] || rm -f "$LOG"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
 
 say() { printf '%s\n' "$*"; }
 hr() { printf '%s\n' "-------------------------------------------------------------"; }
@@ -45,13 +53,13 @@ if want 23111; then
 	say "CVE-2026-23111 nf_tables catch-all map element reference corruption"
 	hr
 	# Detail to stderr, verdict word to stdout.
-	LOG=$(mktemp "${TMPDIR:-/tmp}/cve-2026-23111.XXXXXX") || exit 1
-	trap 'rm -f "$LOG"' EXIT
+	LOG=$(mktemp "$TMPDIR/cve-2026-23111.XXXXXX") || exit 1
 	KERNEL=$("$DIR/cve-2026-23111/run.sh" 2>"$LOG") || STATUS=1
 	say "verdict     $KERNEL"
 	case $KERNEL in
 	SAFE|BROKEN|BLOCKED|UNSUPPORTED)
-		say "detail      $LOG"
+		DETAIL=$(grep -E '^(result|unshare|open|write)' "$LOG" | tail -n 1 || :)
+		[ -z "$DETAIL" ] || say "detail      $DETAIL"
 		;;
 	*)
 		say "unexpected verdict, the run said:"
