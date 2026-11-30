@@ -226,6 +226,7 @@ static void snapshot_json_roundtrips_and_detects_identical_files(void)
 	struct reproducer_snapshot out;
 	char path_a[] = "/tmp/shirudo-snap-a-XXXXXX";
 	char path_b[] = "/tmp/shirudo-snap-b-XXXXXX";
+	char link_p[64];
 	char *buf = NULL;
 	size_t cap = 0;
 	bool same = false;
@@ -259,6 +260,11 @@ static void snapshot_json_roundtrips_and_detects_identical_files(void)
 	ASSERT_EQ(reproducer_snapshot_files_identical(path_a, path_b, &same),
 		  0);
 	EXPECT_FALSE(same);
+
+	ASSERT_TRUE(strsprintf(link_p, sizeof(link_p), "%s.lnk", path_a) > 0);
+	ASSERT_EQ(symlink(path_a, link_p), 0);
+	EXPECT_EQ(reproducer_snapshot_write_file(&in, link_p), -ELOOP);
+	unlink(link_p);
 	unlink(path_a);
 	unlink(path_b);
 

@@ -26,6 +26,7 @@
 #include "malloc.h"
 #include "paths.h"
 #include "reproducer_check.h"
+#include "seal.h"
 #include "upatch.h"
 #include "upatch_maps.h"
 #include "upatch_resolve.h"
@@ -439,26 +440,19 @@ int reproducer_snapshot_json(const struct reproducer_snapshot *snap,
 int reproducer_snapshot_write_file(const struct reproducer_snapshot *snap,
 				   const char *path)
 {
+	struct seal_output out;
 	char *buf = NULL;
 	size_t cap = 0;
-	int fd, ret;
+	int ret;
 
 	if (!snap || !path || !path[0])
 		return -EINVAL;
 	ret = reproducer_snapshot_json(snap, &buf, &cap);
 	if (ret)
 		return ret;
-	fd = open(path, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
-	if (fd < 0) {
-		ret = -errno;
-		goto out;
-	}
-	ret = write_complete(fd, buf, strlen(buf));
+	ret = seal_output_create(&out, path, 0644);
 	if (!ret)
-		ret = write_complete(fd, "\n", 1);
-	if (close(fd) && !ret)
-		ret = -errno;
-out:
+		ret = seal_output_commit(&out, buf, strlen(buf));
 	xfree(buf, cap);
 	return ret;
 }

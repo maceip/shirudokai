@@ -267,14 +267,17 @@ shirudo's objects
 The private bpffs
     No hook sees a link descriptor handed out, so ``lsm/inode_permission``
     refuses a task without authority the permission check on a pin of
-    the private bpffs, which ``BPF_OBJ_GET`` and every open make.
+    the private bpffs, which ``BPF_OBJ_GET`` and every open make, and
+    ``lsm/inode_create`` refuses creating a pin in the private bpffs
+    while ``BPF_OBJ_PIN`` stays open elsewhere (``ObjPin``).
     Directories stay listable, as in ``strict``.
 
-The ``shared`` hooks, ``inode_permission``, ``bpf_map_free``,
-``bpf_prog_free`` and ``bpf_map_create``, attach only in that mode, and
-``status`` checks their pins only then. Every other guard of this page
-applies in both modes. :doc:`/operate/plan/interoperability` lists what
-other software can do in each.
+The ``shared`` hooks, ``inode_permission``, ``inode_create``,
+``bpf_map_free``, ``bpf_prog_free`` and ``bpf_map_create``, attach only
+in that mode, and ``status`` checks their pins only then. Every other
+guard of this page applies in both modes.
+:doc:`/operate/plan/interoperability` lists what other software can do
+in each.
 
 Attach order
 ------------
@@ -299,9 +302,10 @@ order:
 #. Attach the mount guards ``sb_umount``, ``move_mount``, ``sb_mount``,
    ``sb_remount`` and the ``file_open`` recorder, open the bpffs root so
    the recorder notes the mount, and freeze that record.
-#. In shared mode, attach ``inode_permission``, ``bpf_map_free``,
-   ``bpf_prog_free`` and ``bpf_map_create``, so that the private bpffs
-   is closed before ``lsm/bpf`` opens ``BPF_OBJ_GET`` to root.
+#. In shared mode, attach ``inode_permission``, ``inode_create``,
+   ``bpf_map_free``, ``bpf_prog_free`` and ``bpf_map_create``, so that
+   the private bpffs is closed before ``lsm/bpf`` opens ``BPF_OBJ_GET``
+   and ``BPF_OBJ_PIN`` to root.
 #. Load ``seal`` on the shared maps, freeze its scratch map, and attach
    its twenty-nine hooks, then ``mmap_file`` and ``file_mprotect``.
 #. Write the id of every map and program of ``bpf2`` and ``seal`` into
@@ -431,6 +435,12 @@ Hooks in bpf2
      - Shared mode only. A permission check on a non-directory inode of
        the private bpffs, to a task without authority.
      - ``EACCES``: ``ObjGet``
+     - Open before ``init`` records the bpffs.
+   * - ``lsm/inode_create``
+     - Shared mode only. Creating an entry in the private bpffs, which
+       ``BPF_OBJ_PIN`` checks through ``bpf_mkobj_ops()``, to a task
+       without authority.
+     - ``EACCES``: ``ObjPin``
      - Open before ``init`` records the bpffs.
    * - ``lsm/file_open``
      - Opening a non-directory inode of the private bpffs, through any

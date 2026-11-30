@@ -103,10 +103,10 @@ static __always_inline int shirudo_own(const void *object)
  * What shared mode still refuses is every route to shirudo's own
  * objects. lsm/bpf_map and lsm/bpf_prog keep its maps and programs from
  * every descriptor, but no hook sees a link descriptor handed out, so no
- * link is handed out by id, and lsm/inode_permission keeps the pins of
- * the private bpffs out of reach. A token would hand BPF to tasks root
- * never vetted. A command not listed here stays refused until it is
- * classified.
+ * link is handed out by id, and lsm/inode_permission and lsm/inode_create
+ * keep the pins of the private bpffs out of reach and new ones of root's
+ * out. A token would hand BPF to tasks root never vetted. A command not
+ * listed here stays refused until it is classified.
  */
 static __always_inline int shirudo_shared_bpf(int cmd)
 {
@@ -510,6 +510,29 @@ int BPF_PROG(shirudo_lsm_inode_permission, const struct mnt_idmap *idmap,
 	if (shirudo_task_is_self(id))
 		return 0;
 	return shirudo_tamper_deny(TAMPER_OBJ_GET, -EACCES);
+}
+
+/*
+ * In shared mode BPF_OBJ_PIN is open to root, and bpf_mkobj_ops() checks
+ * inode_create on the target directory: keep new pins out of shirudo's
+ * private bpffs.
+ */
+SEC("lsm/inode_create")
+int BPF_PROG(shirudo_lsm_inode_create, const struct mnt_idmap *idmap,
+	     struct inode *dir, struct dentry *dentry, umode_t mode, int ret)
+{
+	struct sb_id *id;
+	__u32 zero = 0;
+
+	if (ret)
+		return ret;
+	id = bpf_map_lookup_elem(&shirudo_bpffs_sb, &zero);
+	if (!id || id->sb_dev == 0 ||
+	    BPF_CORE_READ(dir, i_sb, s_dev) != id->sb_dev)
+		return 0;
+	if (shirudo_task_is_self(id))
+		return 0;
+	return shirudo_tamper_deny(TAMPER_OBJ_PIN, -EACCES);
 }
 
 /*

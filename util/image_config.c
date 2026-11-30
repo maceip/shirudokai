@@ -211,7 +211,7 @@ static int validate_settings(int root_fd)
 
 int image_config_validate(int root_fd)
 {
-	struct config candidate __cleanup(config_clear);
+	struct config candidate __cleanup(config_clear) = {};
 	__u32 entries = 0;
 	struct stat st;
 	int ret;
@@ -235,7 +235,7 @@ int image_config_validate(int root_fd)
 
 int image_config_read_epoch(int root_fd, __u64 *epoch)
 {
-	struct config candidate __cleanup(config_clear);
+	struct config candidate __cleanup(config_clear) = {};
 	int ret;
 
 	if (!epoch)
@@ -252,7 +252,7 @@ int image_config_read_epoch(int root_fd, __u64 *epoch)
 int image_config_set(const struct config *bootstrap,
 		     int root_fd)
 {
-	struct config candidate __cleanup(config_clear);
+	struct config candidate __cleanup(config_clear) = {};
 	int fd = -1, ret;
 
 	candidate = *bootstrap;

@@ -1744,10 +1744,12 @@ and ``lsm/bpf_prog_load`` record by address in ``shirudo_owned`` and
 cannot be recorded fails.
 
 No hook sees a link descriptor handed out, so ``lsm/bpf`` refuses
-``BPF_LINK_GET_FD_BY_ID``, and ``lsm/inode_permission`` refuses the
+``BPF_LINK_GET_FD_BY_ID``, ``lsm/inode_permission`` refuses the
 permission check ``BPF_OBJ_GET`` makes on a pin of the private bpffs
-(``ObjGet``). ``BPF_TOKEN_CREATE`` and every unclassified command
-stay refused (``BpfCommand``).
+(``ObjGet``), and ``lsm/inode_create`` refuses creating a pin in the
+private bpffs while ``BPF_OBJ_PIN`` stays open elsewhere (``ObjPin``).
+``BPF_TOKEN_CREATE`` and every unclassified command stay refused
+(``BpfCommand``).
 
 ``lsm/bpf_prog_load`` refuses a task without runtime authority an LSM
 program (``LoadNotLoader``), from userspace or from a syscall program
@@ -1762,11 +1764,12 @@ undo the seal (T3).
    and the programs it loads (A16)
 :Enforced at: ``lsm/bpf``, ``lsm/bpf_map``, ``lsm/bpf_prog``,
    ``lsm/bpf_prog_load``, ``lsm/bpf_map_create``, ``lsm/bpf_map_free``,
-   ``lsm/bpf_prog_free``, ``lsm/inode_permission``
-:Refusal: ``EACCES`` from ``bpf()`` and from opening a pin of the
-   private bpffs; ``ENOMEM`` from a creation by shirudo that cannot be
-   recorded
-:Counters: ``ObjGet``, ``MapFdWrite``, ``LoadNotLoader``, ``BpfCommand``
+   ``lsm/bpf_prog_free``, ``lsm/inode_permission``, ``lsm/inode_create``
+:Refusal: ``EACCES`` from ``bpf()`` and from opening or creating a pin
+   in the private bpffs; ``ENOMEM`` from a creation by shirudo that
+   cannot be recorded
+:Counters: ``ObjGet``, ``ObjPin``, ``MapFdWrite``, ``LoadNotLoader``,
+   ``BpfCommand``
 :Tests: ``t5006``, ``t6160``
 :Residual: R25
 
