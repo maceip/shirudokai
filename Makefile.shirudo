@@ -757,6 +757,7 @@ install-operator: install shirudo-build quote-check $(VMLINUX_H) $(BPF_LIBBPF_HE
 	@printf '  INSTALL $(DESTDIR)$(bindir)/shirudo-quote-check\n'
 	$(Q)install -m 0755 tools/quote-check/shirudo-quote-check \
 	    $(DESTDIR)$(bindir)/shirudo-quote-check
+	$(Q)ln -sf shirudo-quote-check $(DESTDIR)$(bindir)/shirudo-otel-check
 	$(Q)install -d $(DESTDIR)$(libexecdir)/shirudo/gen-image
 	$(Q)install -m 0755 tools/gen-image/shirudo-gen-* \
 	    $(DESTDIR)$(libexecdir)/shirudo/gen-image/
@@ -1409,7 +1410,6 @@ $(FUZZ_OUT)/fuzz-upatch-info: FUZZ_LIBS += $(TSS2_LIBS) $(LIBBPF_A) \
                                            $(LIBELF_LIBS) $(LUAJIT_LIBS)
 $(FUZZ_OUT)/fuzz-bpm-info: testing/fuzz/fuzz-bpm-info.c $(FUZZ_BASE) \
                            testing/fuzz/output.c builtin-bpm.c builtin.h \
-                           util/bpm_feed.c \
                            $(FUZZ_PACKAGE) util/bpm_source_config.c \
                            util/bpm_state.c util/bpm_tree_state.c \
                            util/chain.c util/eventlog.c util/help.c \

@@ -326,13 +326,19 @@ static void shield_hits_summary_percpu_and_struct(void)
 	ASSERT_UEQ(sum.hits, 16u);
 	ASSERT_UEQ(sum.activity, 42u);
 
-	/* BTF struct `shield_stats` sums both fields across CPUs. */
+	/* BTF struct `shield_stats` / `shield_counters` sums both fields. */
 	entries[0].value = st_cpu;
 	v.max_entries = 1;
 	v.n_entries = 1;
 	v.value_size = sizeof(st_cpu[0]);
 	v.value_stride = sizeof(st_cpu[0]);
 	v.value_type_id = (__u32)st_id;
+	ASSERT_EQ(upatch_shield_hits_summary(&v, &sum), 0);
+	ASSERT_TRUE(sum.has_hits && sum.has_activity);
+	ASSERT_UEQ(sum.hits, 40u);
+	ASSERT_UEQ(sum.activity, 350u);
+
+	memcpy(v.name, "shield_counters", 16);
 	ASSERT_EQ(upatch_shield_hits_summary(&v, &sum), 0);
 	ASSERT_TRUE(sum.has_hits && sum.has_activity);
 	ASSERT_UEQ(sum.hits, 40u);

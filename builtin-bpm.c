@@ -34,7 +34,6 @@
 
 #include "builtin.h"
 #include "util/bpm_cleanup.h"
-#include "util/bpm_feed.h"
 #include "util/bpm_install.h"
 #include "util/bpm_oci.h"
 #include "util/bpm_package.h"

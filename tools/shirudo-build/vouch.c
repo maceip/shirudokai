@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Authors of shirudo
  *
  * `shirudo-build keys vouch` and `keys rotate`: sign vouches and rotate
- * ML-DSA-87 operator signing keys with a bounded vouch from the retiring key.
+ * ML-DSA-87 operator signing keys with a vouch from the retiring key.
  */
 
 #include <errno.h>
@@ -105,8 +105,8 @@ static const struct help rotate_help = {
 	.usage	    = "shirudo keys rotate --old-keys-dir <dir> "
 		      "--keys-dir <new-dir> [--expires-days <n>]",
 	.summary    = "Generate a new ML-DSA-87 signing keypair and X.509 "
-		      "certificate under\n<new-dir> and sign a bounded vouch "
-		      "for it with the retiring key in <dir>.\nPrints the new "
+		      "certificate under\n<new-dir> and sign a vouch for it "
+		      "with the retiring key in <dir>.\nPrints the new "
 		      "certificate's fingerprint.",
 	.sections   = rotate_sections,
 	.n_sections = ARRAY_SIZE(rotate_sections),

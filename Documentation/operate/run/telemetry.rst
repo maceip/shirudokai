@@ -86,9 +86,10 @@ A map snapshot has the event name ``shirudo.bpf.map.snapshot``. Its body
 is what the map's signed decoder returns, or the map's entries when the
 upatch ships no decoder for it. A decoder can return metrics instead of
 a log record, and standard per-CPU shield counter maps (``hits``,
-``activity`` and ``shield_stats``) export cumulative monotonic OTLP sum
-metrics ``shirudo.shield.hits`` and ``shirudo.shield.activity`` without
-needing a Lua decoder. Every request carries the resource attributes
+``activity``, ``shield_counters`` and ``shield_stats``) export cumulative
+monotonic OTLP sum metrics ``shirudo.shield.hits`` and
+``shirudo.shield.activity`` without needing a Lua decoder. Every request
+carries the resource attributes
 ``service.name`` (``shirudo``), ``service.version`` and ``host.name``,
 and is signed by the target's TPM attestation key when
 ``map_export.tpm_sign = true``.
@@ -393,8 +394,8 @@ decoder returns, a log record or metrics. A map without a decoder
 exports as a log record whose body lists the map's entries.
 
 One kind of map without a decoder fails: a per-CPU map other than
-``hits``, ``activity`` or ``shield_stats`` whose value is an
-unsigned BTF integer. The target classifies it as a metric, finds no
+``hits``, ``activity``, ``shield_counters`` or ``shield_stats`` whose
+value is an unsigned BTF integer. The target classifies it as a metric, finds no
 decoder to build the metric and prints ``upatch map: OTLP export
 <upatch>/<map>: No data available``. Give such a map a decoder.
 :doc:`/upatches/write/decoders` shows how.

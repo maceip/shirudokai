@@ -2642,7 +2642,8 @@ int upatch_shield_hits_summary(const struct map_view *v,
 	memset(out, 0, sizeof(*out));
 	is_hits = strcmp(v->name, "hits") == 0;
 	is_activity = strcmp(v->name, "activity") == 0;
-	is_stats = strcmp(v->name, "shield_stats") == 0;
+	is_stats = strcmp(v->name, "shield_stats") == 0 ||
+		   strcmp(v->name, "shield_counters") == 0;
 	if (!is_hits && !is_activity && !is_stats)
 		return -ENOENT;
 	if (v->skipped || v->serialized || v->truncated ||

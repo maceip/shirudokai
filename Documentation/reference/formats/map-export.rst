@@ -107,8 +107,9 @@ Signal selection
      - Export
    * - Has a decoder
      - The signal the decoder declares, log or metric.
-   * - No decoder, per-CPU shield counter map (``hits``, ``activity`` or
-       ``shield_stats``, selected by map name convention)
+   * - No decoder, per-CPU shield counter map (``hits``, ``activity``,
+       ``shield_counters`` or ``shield_stats``, selected by map name
+       convention)
      - Classified as a metric and exported natively as cumulative
        monotonic ``Sum`` metrics ``shirudo.shield.hits`` and/or
        ``shirudo.shield.activity`` (unit ``1``, ``startTimeUnixNano``

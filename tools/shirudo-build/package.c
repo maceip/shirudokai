@@ -2267,18 +2267,29 @@ static int sync_observe_rodata(struct bpf_object *obj, bool observe)
 			off = vars[i].offset;
 			sz = vars[i].size;
 			tid = var->type;
-			for (depth = 0; depth < 8 && tid; depth++) {
-				vt = btf__type_by_id(btf, tid);
-				if (!vt)
-					break;
-				if (BTF_INFO_KIND(vt->info) == BTF_KIND_TYPEDEF ||
-				    BTF_INFO_KIND(vt->info) == BTF_KIND_VOLATILE ||
-				    BTF_INFO_KIND(vt->info) == BTF_KIND_CONST ||
-				    BTF_INFO_KIND(vt->info) == BTF_KIND_RESTRICT ||
-				    BTF_INFO_KIND(vt->info) == BTF_KIND_TYPE_TAG)
-					tid = vt->type;
-				else
-					break;
+			{
+				bool saw_volatile = false;
+
+				for (depth = 0; depth < 8 && tid; depth++) {
+					vt = btf__type_by_id(btf, tid);
+					if (!vt)
+						break;
+					if (BTF_INFO_KIND(vt->info) ==
+					    BTF_KIND_VOLATILE)
+						saw_volatile = true;
+					if (BTF_INFO_KIND(vt->info) == BTF_KIND_TYPEDEF ||
+					    BTF_INFO_KIND(vt->info) == BTF_KIND_VOLATILE ||
+					    BTF_INFO_KIND(vt->info) == BTF_KIND_CONST ||
+					    BTF_INFO_KIND(vt->info) == BTF_KIND_RESTRICT ||
+					    BTF_INFO_KIND(vt->info) == BTF_KIND_TYPE_TAG)
+						tid = vt->type;
+					else
+						break;
+				}
+				if (!saw_volatile) {
+					pr_err("shirudo_observe_mode in .rodata must be qualified volatile");
+					return -EINVAL;
+				}
 			}
 			vt = btf__type_by_id(btf, tid);
 			if (sz != sizeof(__u32) || !vt ||

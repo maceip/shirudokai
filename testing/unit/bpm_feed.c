@@ -463,11 +463,33 @@ static void test_verify_cms_and_files(void)
 	EXPECT_EQ(feed.n_entries, 1);
 	bpm_feed_free(&feed);
 
-	/* Trusted directory verification uses enrolled cert.der. */
+	/* Trusted directory verification uses enrolled cert.der and <dir>/revoked. */
 	ASSERT_EQ(bpm_feed_verify_files_trusted(feed_path, sig_path, dir,
 						&feed), 0);
 	EXPECT_EQ(feed.n_entries, 1);
 	bpm_feed_free(&feed);
+	{
+		char rev_dir[128], rev_cert[192], fp_hex[65];
+		__u8 fp[32];
+
+		ASSERT_EQ(sha256_buffer(der, der_len, fp), 0);
+		hex_encode(fp, sizeof(fp), fp_hex);
+		ASSERT_TRUE(strsprintf(rev_dir, sizeof(rev_dir), "%s/revoked",
+				       dir) > 0);
+		ASSERT_TRUE(strsprintf(rev_cert, sizeof(rev_cert), "%s/%s.der",
+				       rev_dir, fp_hex) > 0);
+		ASSERT_EQ(mkdir(rev_dir, 0700), 0);
+		fd = open(rev_cert, O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC,
+			  0600);
+		ASSERT_TRUE(fd >= 0);
+		ASSERT_EQ(write_complete(fd, der, der_len), 0);
+		close(fd);
+		EXPECT_EQ(bpm_feed_verify_files_trusted(feed_path, sig_path,
+							dir, &feed),
+			  -EKEYREJECTED);
+		unlink(rev_cert);
+		rmdir(rev_dir);
+	}
 
 	/* Expired feed document fails with -EKEYEXPIRED even with valid sig. */
 	{

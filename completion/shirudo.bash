@@ -40,7 +40,7 @@ _shirudo_value()
 		COMPREPLY=( $(compgen -d -- "$cur") ) ;;
 	'<hex>'|'<64-hex>'|'<n>'|'<ms>'|'<0-10>'|'<id>'|'<cve-id>'|'<url>'|\
 	'<uri>'|'<version>'|'<ref>'|'<list>'|'<map>'|'<upatch-name>'|'<name>'|\
-	'<repository>'|*'=<hex>'|*':'*|sha256:*|"'<flags>'")
+	'<repository>'|*'=<hex>'|*':'*|"'<flags>'")
 		;;
 	*)
 		COMPREPLY=( $(compgen -f -- "$cur") ) ;;
@@ -58,20 +58,22 @@ _shirudo_args()
 			    $(compgen -d -- "$cur") ) ;;
 	build)
 		COMPREPLY=( $(compgen -f -X '!*.bpf.[co]' -- "$cur")
+			    $(compgen -f -X '!*.jar' -- "$cur")
 			    $(compgen -d -- "$cur") ) ;;
 	'bpm info')
 		[[ -n $first ]] || COMPREPLY=( $(compgen -W "upatches data" -- "$cur") )
 		COMPREPLY+=( $(compgen -f -X '!*.bee' -- "$cur")
 			     $(compgen -f -X '!*.upatch' -- "$cur")
 			     $(compgen -d -- "$cur") ) ;;
-	'bpm install'|'bpm push'|'bpm tree append'|'bpm config update')
+	'bpm install'|'bpm push'|'bpm tree append')
 		COMPREPLY=( $(compgen -f -X '!*.bee' -- "$cur")
 			    $(compgen -d -- "$cur") ) ;;
 	'bpm build')
 		COMPREPLY=( $(compgen -d -- "$cur") ) ;;
 	'upatch get'|'upatch map'|'upatch check'|'upatch events'|\
-	'bpm uninstall'|'bpm pull'|'bpm repo update'|'bpm config register'*|\
-	'bpm tree show'|'bpm feed'*|'attest ek-name'|'keys rotate')
+	'upatch reconcile'|'bpm uninstall'|'bpm pull'|'bpm repo update'|\
+	'bpm config register'*|'bpm config update'|'bpm tree show'|'bpm feed'*|\
+	'attest ek-name'|'keys rotate')
 		;;
 	*)
 		COMPREPLY=( $(compgen -f -- "$cur") ) ;;

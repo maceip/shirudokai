@@ -61,7 +61,7 @@ static __always_inline void shield_count_activity(void *counters_map)
 		return;
 	c = bpf_map_lookup_elem(counters_map, &zero);
 	if (c)
-		c->activity++;
+		__sync_fetch_and_add(&c->activity, 1);
 }
 
 static __always_inline void shield_record_stack_id(void *stack_ids_map,
@@ -117,11 +117,11 @@ static __always_inline int shield_decide_stack(bool observe, void *counters_map,
 	if (counters_map) {
 		c = bpf_map_lookup_elem(counters_map, &zero);
 		if (c) {
-			c->hits++;
+			__sync_fetch_and_add(&c->hits, 1);
 			if (observe)
-				c->observed++;
+				__sync_fetch_and_add(&c->observed, 1);
 			else
-				c->enforced++;
+				__sync_fetch_and_add(&c->enforced, 1);
 		}
 	}
 	if (stack_map && ctx)

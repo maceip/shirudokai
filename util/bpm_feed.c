@@ -81,14 +81,14 @@ static bool feed_leap_year(__u64 year)
 	return (year % 4 == 0 && year % 100 != 0) || (year % 400 == 0);
 }
 
-static __s64 days_from_civil(__s64 y, unsigned m, unsigned d)
+static __s64 days_from_civil(__s64 y, __u32 m, __u32 d)
 {
-	__s64 era, yoe, doy, doe;
+	__s64 era, yoe, doy, doe, mon = m;
 
-	y -= m <= 2;
+	y -= mon <= 2;
 	era = (y >= 0 ? y : y - 399) / 400;
 	yoe = y - era * 400;
-	doy = (153 * (m + (m > 2 ? -3 : 9)) + 2) / 5 + d - 1;
+	doy = (153 * (mon + (mon > 2 ? -3 : 9)) + 2) / 5 + (__s64)d - 1;
 	doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
 	return era * 146097 + doe - 719468;
 }
@@ -120,7 +120,7 @@ static bool feed_timestamp_parse(const char *s, __s64 *unix_sec)
 		return false;
 	if (sec == 60)
 		sec = 59;
-	days = days_from_civil((__s64)year, (unsigned)mon, (unsigned)day);
+	days = days_from_civil((__s64)year, (__u32)mon, (__u32)day);
 	if (unix_sec)
 		*unix_sec = days * 86400 + (__s64)hour * 3600 +
 			    (__s64)min * 60 + (__s64)sec;
@@ -993,7 +993,7 @@ int bpm_feed_verify_files_trusted(const char *feed_path, const char *sig_path,
 
 		keys_dir = (env && env[0]) ? env : KEYS_DIR;
 	}
-	ret = keys_load(keys_dir, KEYS_REVOKED_DIR, true, trusted);
+	ret = keys_load(keys_dir, NULL, true, trusted);
 	if (!ret && (!trusted->n || trusted->n_unvouched))
 		ret = -EKEYREJECTED;
 	if (ret)

@@ -764,7 +764,7 @@ static const struct opt_spec keys_rotate_opts[] = {
 	[KEYS_ROTATE_KEYS_DIR] = { "--keys-dir", 0, 0, "<dir>",
 		"new directory for the replacement keypair and vouch" },
 	[KEYS_ROTATE_EXPIRES_DAYS] = { "--expires-days", 0, 0, "<n>",
-		"vouch expiration window in days (default 90)" },
+		"bound the vouch to expire <n> days from now (default: no expiry)" },
 };
 
 static const struct help_section keys_rotate_sections[] = {
@@ -775,8 +775,8 @@ static const struct help keys_rotate_help = {
 	.usage	    = "shirudo keys rotate --old-keys-dir <dir> "
 		      "--keys-dir <new-dir> [--expires-days <n>]",
 	.summary    = "Generate a new ML-DSA-87 signing keypair and X.509 "
-		      "certificate under\n<new-dir> and sign a bounded vouch "
-		      "for it with the retiring key in <dir>.\nPrints the new "
+		      "certificate under\n<new-dir> and sign a vouch for it "
+		      "with the retiring key in <dir>.\nPrints the new "
 		      "certificate's fingerprint.",
 	.sections   = keys_rotate_sections,
 	.n_sections = ARRAY_SIZE(keys_rotate_sections),
