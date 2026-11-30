@@ -1,4 +1,4 @@
-name: AFL++
+name: afl-fuzz
 
 # The fuzz targets under AFL++, whose comparison logging and mutators find
 # inputs libFuzzer does not, for ten minutes a target, every night and by

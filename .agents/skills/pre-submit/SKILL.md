@@ -105,8 +105,9 @@ is a security bug, as the `security-audit` skill has it; the `proofs`
 skill says how to fix one.
 
 The clang and TSan legs of the `Sanitizers` workflow also run only after
-a push to main, and the `AFL++` workflow only every night, so the clang
-and TSan runs above are the only ones a series gets before it lands.
+a push to main, and the `afl-fuzz` workflow only every night, so the
+clang and TSan runs above are the only ones a series gets before it
+lands.
 
 ## Fixing a commit of the series
 

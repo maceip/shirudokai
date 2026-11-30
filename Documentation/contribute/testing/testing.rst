@@ -554,12 +554,12 @@ corpus, which the next libFuzzer run merges down. A crash fails the run
 and leaves its input in ``testing/fuzz/crash-afl-<target>-<n>``; the
 libFuzzer build of the target reproduces it like any other input.
 
-The ``AFL++`` workflow, :src:`.github/workflows/afl.yml`, runs every
-target under AFL++ for ten minutes every night and in a run started by
-hand, and saves its corpus on ``main``. Its run and the ``libFuzzer``
-job each start from the newest corpus either kept, so that what one
-finds the other starts from. What crashed is in its ``afl-fuzz-crashes``
-artifact.
+The ``afl-fuzz`` workflow, :src:`.github/workflows/afl.yml`, runs
+every target under AFL++ for ten minutes every night and in a run
+started by hand, and saves its corpus on ``main``. Its run and the
+``libFuzzer`` job each start from the newest corpus either kept, so
+that what one finds the other starts from. What crashed is in its
+``afl-fuzz-crashes`` artifact.
 
 Use the test VM
 ---------------

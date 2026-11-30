@@ -3,11 +3,13 @@ name: Main status
 # The merge queue and the schedule, not a person, start the runs on main,
 # so GitHub tells no one when one fails. Keep an issue open, labelled
 # area/ci/main, for each workflow failing on main until it passes there
-# again. The list names every workflow that runs on main.
+# again. The list names every workflow that runs on main. GitHub reads
+# each name as a filter pattern, in which *, +, ?, ! and [ are special,
+# and a name holding one keeps this workflow from starting at all.
 on:
   workflow_run:
     workflows:
-      - AFL++
+      - afl-fuzz
       - Build
       - Build every commit
       - Build packages
