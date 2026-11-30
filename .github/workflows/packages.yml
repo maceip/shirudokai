@@ -183,7 +183,7 @@ jobs:
           if-no-files-found: error
 
   publish-deb:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'shirudo-dev/shirudo'
     needs: deb
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -393,7 +393,7 @@ jobs:
           artifact-name: kernel-obs-preview-pr-${{ github.event.pull_request.number }}
 
   kernel-obs-publish:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'shirudo-dev/shirudo'
     needs: [deb, rpm-target]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -533,7 +533,7 @@ jobs:
           if-no-files-found: error
 
   publish-rpm:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'shirudo-dev/shirudo'
     needs: [rpm-target, rpm-operator]
     runs-on: ubuntu-latest
     timeout-minutes: 10

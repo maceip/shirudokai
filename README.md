@@ -81,7 +81,7 @@ states where each of these mechanisms stops.
 | [`app-sandbox`](upatches/app-sandbox/README.md) | BPF (`lsm`) | File, socket-family, CIDR, port, `AF_UNIX` and `ptrace` confinement for `apache`, `php-fpm`, Pod `cgroup_ids` and [`llm-agent.toml`](upatches/app-sandbox/llm-agent.toml) |
 | [`web-worker-guard`](upatches/web-worker-guard/README.md) | BPF (`lsm`) | Shell, network-relay and writable-script denials for labeled PHP, Apache and nginx workers |
 | [`java-sql-inj`](upatches/java-sql-inj/README.md) | Java agent | Single-pass state-machine JDBC SQL injection lexer in `observe` or `enforce` mode |
-| [`java-runtime-guard`](upatches/java-runtime-guard/README.md) | Java agent | JDK 21+ `NamingManager` remote-JNDI block and JEP 415 deserialization gadget filter |
+| [`java-runtime-guard`](upatches/java-runtime-guard/README.md) | Java agent | JDK 17+ `NamingManager` remote-JNDI block and JEP 415 deserialization gadget filter |
 | [`java-base64`](upatches/java-base64/README.md) | Java agent | Example `java.util.Base64` instrumentation package |
 
 Local verification harnesses for CVE-2026-23111 (`nf_tables` catch-all

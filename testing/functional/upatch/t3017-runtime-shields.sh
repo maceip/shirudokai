@@ -32,7 +32,7 @@ SHIRUDO_BUILD="$SHB" "$S" genkey --keys-dir "$WORK/keys" >/dev/null 2>&1 ||
 
 test_expect_success 'SqlLexer deterministic state-machine self-tests pass' '
 	mkdir -p "$WORK/sql-classes" &&
-	javac --release 21 -d "$WORK/sql-classes" \
+	javac --release 17 -d "$WORK/sql-classes" \
 		"$REPO/upatches/java-sql-inj/agent/src/main/java/com/security/rasp/SqlLexer.java" \
 		"$REPO/upatches/java-sql-inj/agent/src/test/java/com/security/rasp/SqlLexerTest.java" &&
 	java -cp "$WORK/sql-classes" com.security.rasp.SqlLexerTest
@@ -76,6 +76,7 @@ test_expect_success 'RaspAgent and SqlInjectionAdvisor compile and guard Stateme
 	import net.bytebuddy.asm.Advice;
 	import net.bytebuddy.matcher.ElementMatchers.Junction;
 	public interface AgentBuilder {
+	    enum RedefinitionStrategy { RETRANSFORMATION }
 	    interface Builder {
 	        Receiver method(Junction<?> m);
 	        interface Receiver { Builder intercept(Advice a); }
@@ -86,6 +87,7 @@ test_expect_success 'RaspAgent and SqlInjectionAdvisor compile and guard Stateme
 	    interface Identified {
 	        AgentBuilder transform(Transformer t);
 	    }
+	    default AgentBuilder with(RedefinitionStrategy s) { return this; }
 	    Identified type(Junction<?> m);
 	    void installOn(Instrumentation inst);
 	    class Default implements AgentBuilder {
@@ -114,7 +116,7 @@ test_expect_success 'RaspAgent and SqlInjectionAdvisor compile and guard Stateme
 	    }
 	}
 	JAVA
-	javac --release 21 -cp "$WORK/sql-classes" -d "$WORK/sql-classes" \
+	javac --release 17 -cp "$WORK/sql-classes" -d "$WORK/sql-classes" \
 		"$WORK/bb/net/bytebuddy/asm/Advice.java" \
 		"$WORK/bb/net/bytebuddy/matcher/ElementMatchers.java" \
 		"$WORK/bb/net/bytebuddy/agent/builder/AgentBuilder.java" \
@@ -152,7 +154,7 @@ test_expect_success 'java-runtime-guard builds signed .bee with pure JDK tools' 
 
 test_expect_success 'RuntimeGuardTest passes under -javaagent (JNDI, deserialization, ShellExecGuard helper, observe/enforce)' '
 	mkdir -p "$WORK/jrg-test-classes" &&
-	javac --release 21 \
+	javac --release 17 \
 		-cp "$WORK/java-runtime-guard/java-runtime-guard.jar" \
 		-d "$WORK/jrg-test-classes" \
 		"$WORK/java-runtime-guard/test/com/shirudo/runtimeguard/RuntimeGuardTest.java" &&

@@ -470,9 +470,9 @@ static void test_verify_cms_and_files(void)
 	bpm_feed_free(&feed);
 	{
 		char rev_dir[128], rev_cert[192], fp_hex[65];
-		__u8 fp[32];
+		__u8 cert_sha256[32], fp[32];
 
-		ASSERT_EQ(sha256_buffer(der, der_len, fp), 0);
+		ASSERT_EQ(keys_digest_der(der, der_len, cert_sha256, fp), 0);
 		hex_encode(fp, sizeof(fp), fp_hex);
 		ASSERT_TRUE(strsprintf(rev_dir, sizeof(rev_dir), "%s/revoked",
 				       dir) > 0);

@@ -2,7 +2,7 @@
 
 The `java-runtime-guard` package installs the `java-runtime-guard` Java
 upatch: a pure-JDK instrumentation agent with zero third-party
-dependencies that hardens JVMs on JDK 21 and newer against two classes
+dependencies that hardens JVMs on JDK 17 and newer against two classes
 of runtime exploitation, and ships a helper for a third:
 
 - **Remote JNDI lookups**: installs `InitialContextFactoryBuilder` and
@@ -55,7 +55,7 @@ lookup goes on to the network as it would without the guard.
 
 ## Build
 
-Needs a JDK of release 21 or newer (`javac` and `jar` on `PATH`), with
+Needs a JDK of release 17 or newer (`javac` and `jar` on `PATH`), with
 no external downloads:
 
 ```sh

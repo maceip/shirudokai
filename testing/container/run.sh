@@ -86,7 +86,8 @@ if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
 		# Registries and mirrors answer 5xx now and then, and a retry
 		# starts from the layers already built.
 		for attempt in 1 2 3; do
-			"$engine" build -q -t "$image" -f "$ctx/Containerfile" "$ctx" \
+			"$engine" build --network=host -q -t "$image" \
+				-f "$ctx/Containerfile" "$ctx" \
 				>/dev/null && break
 			[[ "$attempt" -lt 3 ]] || die "could not build $image"
 			printf '[build-image] build failed; retrying in %ss\n' \

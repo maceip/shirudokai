@@ -218,7 +218,7 @@ web-worker-guard and Java shields
   ``SqlLexer``, a single-pass state-machine SQL lexer without regular
   expressions or backtracking that refuses structural SQL injection in
   ``enforce`` mode or counts matches in ``observe`` mode.
-- :src:`upatches/java-runtime-guard/` builds a pure-JDK agent for JDK 21
+- :src:`upatches/java-runtime-guard/` builds a pure-JDK agent for JDK 17
   and newer that hooks ``NamingManager`` against remote JNDI lookups and
   installs both a JVM-wide ``ObjectInputFilter`` and a JEP 415
   ``serialFilterFactory`` against deserialization gadget classes.

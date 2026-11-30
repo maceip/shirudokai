@@ -111,9 +111,11 @@ setup() {
 		# unprivileged user namespaces keeps passt from sandboxing itself.
 		# The runner is discarded after the job, so lift both.
 		apparmor=/sys/kernel/security/apparmor
-		if sudo grep -q '^passt ' "$apparmor/profiles" 2>/dev/null; then
-			printf passt | sudo tee "$apparmor/.remove" >/dev/null
-		fi
+		for profile in passt pasta; do
+			if sudo grep -q "^$profile " "$apparmor/profiles" 2>/dev/null; then
+				printf '%s' "$profile" | sudo tee "$apparmor/.remove" >/dev/null
+			fi
+		done
 		if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
 			sudo sysctl -q -w kernel.apparmor_restrict_unprivileged_userns=0
 		fi

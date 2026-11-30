@@ -70,6 +70,13 @@ require_loaded() {
 	[ -d "/run/shirudo/bpffs/upatches/$1" ]
 }
 
+ensure_unloaded() {
+	[ ! -d "/run/shirudo/bpffs/upatches/$1" ] ||
+		"$SHIRUDO_BIN" upatch unload \
+			"${SHIRUDO_TEST_FIXTURES_DIR:?}/$1.unload.upatch" \
+			--no-precheck >/dev/null 2>&1 || :
+}
+
 # Extract a top-level JSON field from a --report=- document on stdin.
 report_field() {
 	python3 -c '
