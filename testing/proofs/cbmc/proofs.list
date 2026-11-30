@@ -6,6 +6,7 @@ string-copy		--unwind 10
 string-span		--unwind 9
 string-suffix		--unwind 8
 string-prefix		--unwind 8
+string-glob		--unwind 7 --unwindset name_glob_match.0:17
 string-tokens		--unwind 8 LEN=0-4
 string-search		--unwind 8 LEN=0-5
 string-sanitize		--unwind 8 LEN=0-6
@@ -19,12 +20,13 @@ paths-bpffs-name	--unwind 18
 upatch-header		--unwind 2 --unwindset memchr.0:257
 upatch-decoders		--unwind 2 --unwindset memchr.0:65,parse_decoders.0:3,harness.0:3
 upatch-policy-labels	--unwind 3 --unwindset policy_path_valid.0:257,path_valid.0:257 LEN=0,19,20,4187,4188,4189,8356
+upatch-policy-pattern	--unwind 15
 upatch-name		--unwind 33 --unwindset upatch_name_valid.0:251,long_name_valid.1:251
 upatch-signed-sections	--refine-arithmetic --unwind 2 --unwindset parse_signed_sections.0:4,directory_broken.0:4,parse_decoders.0:0,parse_policy_labels.0:0 LEN=15,16,40,64
 upatch-signed-name	--refine-arithmetic --unwind 2 --unwindset parse_signed_sections.0:2,directory_broken.0:2,parse_decoders.0:2,parse_policy_labels.0:0 LEN=288
 upatch-prog-specs	--refine-arithmetic --memory-leak-check --malloc-may-fail --malloc-fail-null --unwind 3 --unwindset memchr.0:129,memcmp.0:129,strchr.0:129,strnlen.0:129,strlen.0:8,parse_uprobe_targets.0:0,parse_uprobe_targets.1:0,parse_kprobe_targets.0:0,parse_kprobe_syms.0:0,uprobe_valid.0:1,kprobe_multi_valid.0:1,strcmp.0:3,strncmp.0:8,netdev_filter_valid.0:121 LEN=3,15,16,176
 upatch-prog-count	--unwind 2 LEN=3,16,176,336
-upatch-prog-uprobes	--refine-arithmetic --max-field-sensitivity-array-size 226 --memory-leak-check --malloc-may-fail --malloc-fail-null --unwind 2 --unwindset memchr.0:129,memcmp.0:129,strchr.0:129,strnlen.0:129,strlen.0:8,parse_uprobe_targets.0:3,parse_kprobe_targets.0:2,parse_kprobe_syms.0:0,kprobe_sym_valid.0:0,kprobe_multi_valid.0:0,strcmp.0:3,strncmp.0:8,netdev_filter_valid.0:121 --slice-formula LEN=226
+upatch-prog-uprobes	--refine-arithmetic --max-field-sensitivity-array-size 226 --memory-leak-check --malloc-may-fail --malloc-fail-null --unwind 2 --unwindset memchr.0:129,memcmp.0:129,strchr.0:129,strnlen.0:129,strlen.0:8,parse_uprobe_targets.0:3,parse_kprobe_targets.0:2,parse_kprobe_syms.0:0,kprobe_sym_valid.0:0,kprobe_multi_valid.0:0,strcmp.0:3,strncmp.0:8,netdev_filter_valid.0:121 --slice-formula LEN=218,226
 upatch-uprobe-targets	--memory-leak-check --malloc-may-fail --malloc-fail-null --unwind 2 --unwindset parse_uprobe_targets.0:3,memchr.0:10,strnlen.0:11,strlen.0:11,memcmp.0:129 LEN=50
 upatch-prog-kprobes	--refine-arithmetic --max-field-sensitivity-array-size 210 --memory-leak-check --malloc-may-fail --malloc-fail-null --unwind 3 --unwindset memchr.0:129,memcmp.0:129,strchr.0:129,strnlen.0:129,strlen.0:12,parse_uprobe_targets.0:1,parse_uprobe_targets.1:0,uprobe_valid.0:1,parse_kprobe_targets.0:2,parse_kprobe_syms.0:4,kprobe_sym_valid.0:7,kprobe_multi_valid.0:4,strcmp.0:7,strncmp.0:8,netdev_filter_valid.0:121 --slice-formula LEN=206-210
 upatch-loader		--unwind 50 LEN=4,5,25,49

@@ -185,6 +185,8 @@ div.body, article.body { max-width: 840px; min-width: 0; padding: 0; background:
 .body h3 { font-size: 1.02rem; font-weight: 600; margin: 1.5em 0 .35em; }
 .body h4 { font-size: .95rem; font-weight: 600; margin: 1.3em 0 .3em; }
 .body p { margin: 0 0 1em; }
+.body h3:has(+ p.section-link) { margin-bottom: 0; }
+.body p.section-link { margin-bottom: 2px; font-size: .85em; }
 .body p.meta { font-size: 13px; color: var(--muted); margin: 0 0 22px; }
 .body p.etymology { margin-top: 1.65em; }
 .body ul, .body ol { padding-left: 1.3em; margin: 0 0 1em; }

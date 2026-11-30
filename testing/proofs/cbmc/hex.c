@@ -6,7 +6,8 @@
  * lowercase hex that decodes back to its input, allocated or not, a
  * decode takes exactly 2 * n hex digits of either case and yields their
  * value, and one of at most cap bytes any even count of them up to
- * 2 * cap, reading no further than the digit after those.
+ * 2 * cap, reading no further than the digit after those. A run of n
+ * bytes is lowercase hex exactly when each of the n is such a digit.
  */
 
 #include <errno.h>
@@ -132,6 +133,21 @@ static void decoded_max_unterminated(void)
 			 "too long, read no further than 2 * cap + 1");
 }
 
+static void lowercase(void)
+{
+	bool lower = true;
+	size_t n, i;
+	char *s;
+
+	__CPROVER_assume(n <= 2 * LEN_MAX);
+	s = any_bytes(n);
+	for (i = 0; i < n; i++)
+		if (digit(s[i]) < 0 || (s[i] >= 'A' && s[i] <= 'F'))
+			lower = false;
+	__CPROVER_assert(hex_is_lower(s, n) == lower,
+			 "lowercase hex digits and nothing else, in n bytes");
+}
+
 void harness(void)
 {
 	encoded();
@@ -139,4 +155,5 @@ void harness(void)
 	decoded();
 	decoded_max();
 	decoded_max_unterminated();
+	lowercase();
 }

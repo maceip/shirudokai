@@ -53,8 +53,10 @@ Before you begin
      operator$ . build/test-vm/stack/env
      operator$ make vm-enroll VM_NAME=quickstart
 
-  :doc:`backend` explains these lines. A shell you open later needs the
-  second line again.
+  The :doc:`set up the backend <backend>` guide explains the lines above, including the local Docker
+  registry at ``127.0.0.1:15444``. The :doc:`publish and install a package <publish-package>` guide
+  describes pushing packages to a standalone registry. To load the stack
+  settings in any new operator shell, run ``. build/test-vm/stack/env`` again.
 
 - ``jq`` on the operator host
 - A root shell on the target, in which ``shirudo`` runs the runtime

@@ -52,9 +52,9 @@ int sha256_buffer(const void *data, size_t len, __u8 out[32])
 }
 
 /*
- * The allocator hands out objects of their sizes, so that the bytes
+ * The allocator hands out an object of its size, so that the bytes
  * written are the bytes read back: the canonical form in DOC_MAX bytes of
- * the 8 KiB asked for, and two layers of the 512 the reader asks for.
+ * the 8 KiB asked for.
  */
 void *xmalloc(size_t size)
 {
@@ -63,15 +63,6 @@ void *xmalloc(size_t size)
 	__CPROVER_assert(size == BPM_TREE_MANIFEST_CAP,
 			 "only the canonical form is allocated so");
 	return want;
-}
-
-void *xcalloc(size_t nmemb, size_t size)
-{
-	static struct bpm_descriptor layers[2];
-
-	__CPROVER_assert(nmemb == BPM_MAX_ENTRIES &&
-			 size == sizeof(layers[0]), "only layers allocated so");
-	return layers;
 }
 
 void xfree(void *p, size_t size)

@@ -53,7 +53,7 @@ runs:
     - name: Provision the LVH VM
       id: first
       continue-on-error: true
-      uses: cilium/little-vm-helper@c8b0bfbae3bdda7bc69fb9cd370e4b74ce84986d # v0.0.33
+      uses: cilium/little-vm-helper@003bc00af42bdd704e8b0505dc47d571081a233a # v0.0.34
       with:
         test-name: ${{ inputs.test-name }}
         image: ${{ inputs.image }}
@@ -70,7 +70,7 @@ runs:
       id: second
       if: steps.first.outcome == 'failure'
       continue-on-error: true
-      uses: cilium/little-vm-helper@c8b0bfbae3bdda7bc69fb9cd370e4b74ce84986d # v0.0.33
+      uses: cilium/little-vm-helper@003bc00af42bdd704e8b0505dc47d571081a233a # v0.0.34
       with:
         test-name: ${{ inputs.test-name }}
         image: ${{ inputs.image }}
@@ -85,7 +85,7 @@ runs:
 
     - name: Provision the LVH VM, last attempt
       if: steps.second.outcome == 'failure'
-      uses: cilium/little-vm-helper@c8b0bfbae3bdda7bc69fb9cd370e4b74ce84986d # v0.0.33
+      uses: cilium/little-vm-helper@003bc00af42bdd704e8b0505dc47d571081a233a # v0.0.34
       with:
         test-name: ${{ inputs.test-name }}
         image: ${{ inputs.image }}
@@ -99,7 +99,7 @@ runs:
         mem: ${{ inputs.mem }}
 
     - name: Run the command in the LVH VM
-      uses: cilium/little-vm-helper@c8b0bfbae3bdda7bc69fb9cd370e4b74ce84986d # v0.0.33
+      uses: cilium/little-vm-helper@003bc00af42bdd704e8b0505dc47d571081a233a # v0.0.34
       with:
         provision: 'false'
         test-name: ${{ inputs.test-name }}

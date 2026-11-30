@@ -7,10 +7,33 @@ description: Runs, writes and debugs shirudo's proofs, CBMC under testing/proofs
 
 `Documentation/contribute/testing/proofs.rst` is the how-to, and
 `Documentation/contribute/testing/proof-coverage.rst` lists every proof
-and what no proof covers yet. A change to code a proof covers adapts the
-harness or the Lean 4 model in the same commit, where the change moved
-what it states, and runs that proof (`git grep -n '<file>.c\|<function>'
-testing/proofs/cbmc` finds the harnesses that reach the code); a change to
+and what no proof covers yet. Update "How the proofs connect" when a
+CBMC interface check it names changes. The Lean tables' "Follows the C"
+columns name the CBMC comparisons and the steps checked by review.
+
+`Documentation/contribute/testing/proofs-overview.rst` lists Proof
+coverage before the how-to. Its "Specifications" groups match the
+CBMC subsection names and order. Use the same headings for Lean
+tables where a model exists. Give the headings explicit labels and
+use Sphinx `:ref:` links in both directions between each specification
+and its tables, and between matching CBMC and Lean tables.
+
+Name the source of each group's properties: a standard or system
+interface, a shirudo format or protocol requirement, or a local
+contract, including any stated in a harness assertion. Distinguish
+model assumptions from requirements. Keep one sentence per group on
+how the source rules become CBMC assertions or Lean definitions and
+theorems. Keep per-proof properties, bounds, and assumptions in Proof
+coverage. Update the overview when a group's scope, sources, or
+formal properties change.
+A change to a specification invalidates its recorded human validation.
+
+A change to code a proof covers adapts the harness or the Lean 4 model
+in the same commit, where the change moved what it states, and runs
+that proof (`git grep -n '<file>.c\|<function>'
+testing/proofs/cbmc` finds the harnesses that reach the code, and `git
+grep -n '<function>()' testing/proofs/lean4` the models that follow it,
+each of which names the C functions it follows); a change to
 a proof or to what it covers updates the coverage page too. A source
 file that is new gets a harness or a line under "Files without a proof"
 there, and one a harness starts to read leaves that list:
@@ -39,11 +62,12 @@ make proofs                                  # CBMC and Lean 4
 make proofs-cbmc PROOFS="string-number hex"  # some CBMC proofs
 make proofs-cbmc CHANGED=origin/main..HEAD   # those reading a changed file
 testing/proofs/cbmc/run.sh -v <proof>        # whole output and traces
+testing/proofs/cbmc/run.sh -r <proof>        # is each assertion reached
 make proofs-lean4                            # the Lean 4 proofs
 .github/scripts/proofs.sh run 3 8            # CI's shard 3 of 8
 ```
 
-The `Proofs` workflow runs them after a push to main, never on a pull
+The `Proofs` workflow runs them every night on main, never on a pull
 request, as they take hours of CPU: before a change is sent, run the
 ones covering the code you changed, which `CHANGED` picks from what
 each harness includes, and all of them after a change to `proof.h`, `run.sh` or `proofs.list`, which `CHANGED` does too. Cap the memory of a long run, `ulimit
@@ -62,6 +86,14 @@ pins CBMC 5.95.1 and elan, and Lean is the release `lean-toolchain`
 names; `proofs.sh install-cbmc` unpacks the same CBMC into `build/cbmc`
 without root, and `proofs.sh install-headers` installs with `sudo` on
 Ubuntu the headers of libcurl, OpenSSL and zlib the harnesses include.
+
+`run.sh -r` proves nothing. It has CBMC look for an input that reaches
+each assertion the harness files state and fails on one that none
+reaches, which holds whatever the code does. It leaves out an assertion
+of `false` and the ones `testing/proofs/cbmc/unreached.list` names with
+why, and it runs with a proof every other one that compiles the same
+harness files. Run it on a proof you add or change; CI does not, and
+without a name it takes hours of CPU.
 
 A real bug is fixed in a commit of its own, with the proof that found it
 or a unit test, and the proof commit follows.

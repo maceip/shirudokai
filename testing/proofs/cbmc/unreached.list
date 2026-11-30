@@ -1,0 +1,13 @@
+# The assertions of the harnesses that no input reaches, other than
+# those whose condition is false: the file, the function and the
+# assertion as CBMC prints them, then why, separated by tabs.
+# run.sh -r fails on an assertion out of reach that is not here, and on
+# an entry that is reached after all or names no assertion.
+json-walk.c	on_literal	true, false or null	a literal takes four bytes and the proof two
+tpm-digest.c	aes128_cfb_encrypt	encrypts only its input	none of its digests encrypts; tpm-kdf reaches the same model
+tpm-digest.c	hmac_sha256	MACs only its input	none of its digests takes a MAC; tpm-kdf reaches the same model
+tpm-digest.c	hmac_sha256	a MAC's room	none of its digests takes a MAC; tpm-kdf reaches the same model
+tpm-kdf.c	sha256_final	a digest's room	the derivations hash whole buffers; tpm-digest reaches the same model
+tpm-kdf.c	sha256_update	hashes only its input	the derivations hash whole buffers; tpm-digest reaches the same model
+bpm-tree-sync-model.c	whole_tree_sync_harness	all of them when nothing fails	bpm-tree-recovery-model renames the harness of the sync proofs, which reach it, and never calls it
+bpm-tree-sync-model.c	whole_tree_sync_harness	a refusal exactly where the model refuses	bpm-tree-recovery-model renames the harness of the sync proofs, which reach it, and never calls it

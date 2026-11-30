@@ -7,6 +7,20 @@ not visible from the code.
 
 ## Before you write code
 
+Before making any code changes, check whether there is already an issue
+or pull request for the work. If no issue covers the work, ask the user
+to open one before proceeding. For security problems, follow the private
+reporting process in [SECURITY.md](SECURITY.md).
+
+If an issue has a proposed plan, tell the user to coordinate with the
+person who posted it before work starts. See the
+[contribution rules](CONTRIBUTING.md).
+
+For a new feature or design change, the user can discuss the proposal in
+[#ideas-design](https://shirudo.zulipchat.com/#narrow/channel/659583-ideas-design).
+Wait for the maintainers to agree on the direction before you start
+implementing it.
+
 Read `.agents/skills/coding/SKILL.md` and follow it before you write,
 change or review any C in this tree, userspace, BPF, tests and tools
 alike, with the files it links when it says to read them. It is how
@@ -362,8 +376,8 @@ one usually still compiles and passes tests.
 - `make proofs` runs the CBMC proofs of `testing/proofs/cbmc/`, which
   check parsers and emitters for every input within a bound, and the Lean
   4 proofs of `testing/proofs/lean4/`, which prove models of algorithms
-  for every input. They take hours of CPU, so CI runs them after a push
-  to main, in the `Proofs` workflow, never on a pull request, and leaves
+  for every input. They take hours of CPU, so CI runs them every night
+  on main, in the `Proofs` workflow, never on a pull request, and leaves
   out the CBMC proofs `testing/proofs/cbmc/ci-skip.list` names, which
   need more time or memory than CI gives a proof. A change to code a
   proof covers, or to an algorithm a model follows, runs those proofs

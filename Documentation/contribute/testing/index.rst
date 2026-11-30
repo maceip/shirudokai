@@ -13,5 +13,4 @@ the tests and proofs cover and what they do not.
 
    testing
    test-coverage
-   proofs
-   proof-coverage
+   proofs-overview

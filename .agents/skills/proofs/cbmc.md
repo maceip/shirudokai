@@ -17,14 +17,23 @@
 3. Run it, `make proofs-cbmc PROOFS=<name>`, and read the traces with
    `testing/proofs/cbmc/run.sh -v <name>`. It has to fit the 6 GB and
    60 minutes CI gives one proof.
-4. Break the code it proves, see the proof fail, and restore the file.
-5. Add its row to the "CBMC proofs" table of
+4. Break the code it proves, see the proof fail, and restore the file:
+   one change at a time for each rule its row claims, a bound, a
+   comparison, a result. A change the proof lets through is a rule the
+   harness does not state, or one the contract of the callers makes
+   moot; the commit says which.
+5. Run `testing/proofs/cbmc/run.sh -r <name>`: it fails on an assertion
+   that no input reaches at any of the proof's lengths. Give the proof
+   a length or an assumption at which the code gets there. Where none
+   can, say so in the harness with `__CPROVER_assert(false, ...)`, or
+   add the assertion to `testing/proofs/cbmc/unreached.list` with why.
+6. Add its row to the relevant subsystem table under "CBMC proofs" in
    `Documentation/contribute/testing/proof-coverage.rst` (proof, code,
    inputs, properties), and take every file it now reads off "Files
    without a proof" there. `.github/scripts/check-docs.sh` fails on a
    proof without a row and on a file a harness reads that the list
    still names.
-6. Commit it with the code it covers, or after the fix for the bug it
+7. Commit it with the code it covers, or after the fix for the bug it
    found.
 
 ## Write
@@ -48,6 +57,16 @@
   size it is told symbolic, as `upatch-header.c` does.
 - Then run it on broken code: make a loop read one byte too many or drop
   a check, see the proof fail, and restore the file.
+- A file a harness includes is not proven whole. `goto-instrument
+  --reachable-call-graph x.goto`, on the binary "Keep it fast" builds
+  for `--show-loops`, lists the functions the harness can call. One
+  that no harness reaches gets a harness or a place under "Not covered
+  yet" on the coverage page.
+- A harness that fixes the lengths inside its input reaches only the
+  inputs that fit them. Code that takes an input only when its last
+  record ends where the input does accepts one shape per length, so
+  each shape the proof states something of needs its own length in
+  `proofs.list`, as `upatch-prog-uprobes` runs at two.
 
 ## Keep it fast
 

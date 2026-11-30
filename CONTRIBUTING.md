@@ -53,6 +53,8 @@ rules:
    so that its direction is agreed before you write it. A pull request
    that implements an issue the maintainers accepted is the most likely
    to be merged.
+   For any issue with a proposed plan, coordinate with the person who
+   posted it before starting work.
 
 9. Reviewing contributions takes the maintainers' time. They are under
    no obligation to review or answer issues, pull requests and
