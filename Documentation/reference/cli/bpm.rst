@@ -95,6 +95,10 @@ Usage
      - any host
      - no
      - no
+   * - ``feed sign``
+     - operator host, helper
+     - no
+     - no
    * - ``key add``
      - host without a config image, refused on targets with one
      - no
@@ -125,8 +129,8 @@ whose device and inode init recorded at boot. Before enforcement BPM uses
 ``/var/lib/shirudo/locks/bpm.lock``. A locked subcommand waits for it. The helper subcommands execute ``shirudo-build`` (see
 :doc:`shirudo`). ``shirudo bpm --help`` and ``--list-cmds`` show ``build``
 and ``push`` only where the helper resolves. Elsewhere they are unknown
-subcommands. ``config update``, ``tree append`` and ``tree show`` always
-execute the helper and fail with 127 without it.
+subcommands. ``config update``, ``feed sign``, ``tree append`` and
+``tree show`` always execute the helper and fail with 127 without it.
 
 Subcommand names after ``bpm`` and ``bpm key`` may be abbreviated (see
 :doc:`shirudo`). The words after ``config``, ``repo`` and ``tree`` may

@@ -265,8 +265,8 @@ signed config image.
        back, the sources map ``__x86_64__``, ``__aarch64__`` and
        ``__riscv`` to ``__TARGET_ARCH_*`` when a build defines one,
        and where ``spatch`` is installed they pass the ``bpf_``
-       Coccinelle rules. It builds the packages and loads
-       none: the netem, rpl and e1000 detectors still load in no test
+       Coccinelle rules. It builds the packages without loading them;
+       ``t3121`` loads the detectors on a target
    * - ``t3016-observe-mode``
      - A BPF shield using ``bpf/lib/shield.h`` built with and without
        ``--observe``: ``upatch info`` mode, signed ``.rodata``
@@ -419,11 +419,12 @@ signed config image.
        for, the caller gets its error, the other two programs see that
        call, another call runs, and the unload detaches all three
    * - ``t3121-kernel-cve-detectors``
-     - The ``netem``, ``rpl`` and ``e1000`` kprobe detectors of
-       ``upatches/kernel-cve``, built from their shipped sources: each
-       loads, appears in ``status`` and unloads cleanly when its target
-       symbol is present in ``/proc/kallsyms``, and skips with a
-       diagnostic when the symbol is absent or inlined
+     - The ``copyfail``, ``netem``, ``rpl`` and ``e1000`` observability
+       detectors of ``upatches/kernel-cve``, built from their shipped
+       sources: each has signed load and unload fixtures, loads, appears
+       in ``status`` and unloads cleanly when its target symbol is
+       present in ``/proc/kallsyms``, and at least one attaches on the
+       test kernel
 
 ``tpm`` (4)
 ~~~~~~~~~~~
@@ -770,20 +771,6 @@ signed config image.
        sleepable inode hooks including overlay copy-up, trusted
        ``dentry->d_parent`` reads and ``lsm/mm_read_access`` refusals on
        ``/proc/<pid>/`` under root
-
-``shared`` (6)
-~~~~~~~~~~~~~~
-
-.. list-table::
-   :header-rows: 1
-   :widths: 36 64
-
-   * - Test
-     - Covers
-   * - ``t6160-shared-enforcement``
-     - In shared enforcement root creates, loads and pins objects of its
-       own but no LSM program, and opens none of shirudo's maps,
-       programs, links or pins, a upatch's included
 
 ``shared`` (6)
 ~~~~~~~~~~~~~~

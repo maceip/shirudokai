@@ -664,9 +664,9 @@ attach nowhere without the commands above or the ioctl below (R18).
 
 The one attach that does not pass through ``bpf()`` is
 ``PERF_EVENT_IOC_SET_BPF``, which binds a program reached by id to a
-perf event of the caller's. In strict enforcement, ``lsm/file_ioctl``
-and ``lsm/file_ioctl_compat`` keep that ioctl number to tasks with
-runtime authority (``PerfAttach``).
+perf event of the caller's. ``lsm/file_ioctl`` and
+``lsm/file_ioctl_compat`` keep that ioctl number to tasks with runtime
+authority (``PerfAttach``).
 
 In the private bpffs, unlink, rename, mkdir, symlink, hard link, rmdir
 and xattr changes need runtime authority (``PinUnlink``, ``PinRename``,
@@ -1611,10 +1611,6 @@ In shared enforcement ``lsm/bpf_map`` refuses the maps shirudo owns
 rather than every map, and ``lsm/bpf_prog`` the programs it owns, so a
 serializer cannot be test-run either (T16).
 
-In shared enforcement ``lsm/bpf_map`` refuses the maps shirudo owns
-rather than every map, and ``lsm/bpf_prog`` the programs it owns, so a
-serializer cannot be test-run either (T16).
-
 .. rst-class:: facts
 
 :Adversary: ADV-B, root on the target without the signing key
@@ -2029,8 +2025,8 @@ R16 Any artifact ever signed loads at any time
    and Java upatch signer certificates (``cert_valid_at()``), and
    enforce certificate validity windows and the signed ``not_after``
    bound on v2 vouches (``shirudo keys vouch --expires-days``,
-   ``shirudo keys rotate``) when staging or updating a config
-   (``image stage``, ``image update``, ``config update``) and in
+   ``shirudo keys rotate --expires-days``) when staging or updating a
+   config (``image stage``, ``image update``, ``config update``) and in
    ``keys add``. Boot-time admission in ``init`` verifies only
    cryptographic vouch signatures and does not consult the target's
    wall clock, so an unauthenticated or reset RTC cannot fail ``init``

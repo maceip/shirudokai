@@ -73,7 +73,7 @@ to that command brings in line.
 | Field | Label | Column | JSON key | Shown by | Also spelled |
 |---|---|---|---|---|---|
 | Outcome of a check | `OK`, `FAIL`, `NOTE` marks | | `result`, `ok`, `fail` or `note` | `attest verify`, `attest challenge`, `init --check-only` | `ok` as a boolean in `init --check-only` |
-| Outcome of the whole run | `verdict:` | | `verdict`, `ok` or `fail` | `attest verify`, `attest challenge` | `N of M passed` in `init --check-only` |
+| Outcome of the whole run | `verdict:` | | `verdict`, `ok` or `fail` | `attest verify`, `attest challenge` | `Verdict: PASS`/`FAIL` (`pass`/`fail` in JSON) in `upatch check`; `N of M passed` in `init --check-only` |
 | Verdict on the host | `Status:` | | `status` | `status` | `verdict` in the keepalive |
 | State of a condition | | STATUS | `status`, `OK`, `WARN` or `ALERT` | `status` | |
 | Outcome of an operation | | | `result`, `ok` or `failed` | `--report` of `upatch load`, `unload`, `reconcile` | none in the `bpm tree sync` report |

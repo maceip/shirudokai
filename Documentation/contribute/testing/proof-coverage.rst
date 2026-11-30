@@ -812,8 +812,7 @@ or shorter, and "lengths 0 to 6" every input of each of those lengths.
        build ID and offsets for the program it names, a function's offset
        below 4 GiB; a refusal leaves nothing written and nothing allocated
    * - ``vouch-payload``
-     - ``keys_vouch_payload()``, ``keys_verify_vouch()``,
-       ``keys_verify_vouch_at()`` and ``keys_verify_signature_at()`` of
+     - ``keys_vouch_payload()`` and ``keys_verify_vouch()`` of
        :src:`util/keys.c`, the signature and validity checks stubs that
        take the signed bytes from their signer alone
      - Certificates of 0 to 2 bytes, a set of two members, every
@@ -973,8 +972,8 @@ or shorter, and "lengths 0 to 6" every input of each of those lengths.
        256-byte modulus, each spanning exactly the input
    * - ``tpm-digest``
      - The policy, name, cpHash and OTLP origin digests of
-       :src:`util/tpm_wire.c`, ``otel_boot_id_valid()``, the register's
-       policy, ``tpm_writer_auth_hash()``
+       :src:`util/tpm_wire.c`, the register's policy,
+       ``tpm_writer_auth_hash()``
      - Names of any length, every PCR mask, up to 24 PCR values, SHA-256
        as any result
      - Each reads only whole inputs and writes only its output; an object

@@ -35,8 +35,7 @@ counter.
      - Hooks and condition
      - Errno
    * - ``LoadNotLoader``
-     - program load that is not a signed loader, or an LSM load in shared
-       mode
+     - program load that is not a signed loader
      - ``lsm/bpf``: ``BPF_PROG_LOAD`` of a type other than
        ``BPF_PROG_TYPE_SYSCALL``, every userspace caller in ``strict``
        and shirudo's own tasks in ``shared``; ``lsm/bpf_prog_load``:
@@ -85,7 +84,8 @@ counter.
      - ``EACCES``
    * - ``ObjPin``
      - pin of a BPF object by another executable
-     - ``lsm/bpf``: ``BPF_OBJ_PIN``
+     - ``lsm/bpf``: ``BPF_OBJ_PIN`` in ``strict``; ``lsm/inode_create``
+       in the ``bpf2`` object: a pin in the private bpffs in ``shared``
      - ``EACCES``
    * - ``BpfCommand``
      - detach, update, delete or unclassified bpf() command
@@ -122,7 +122,7 @@ counter.
      - ``lsm/sb_umount``: the bpffs superblock, every caller
      - ``EPERM``
    * - ``BpffsUmountAbove``
-     - unmount of a mount above the private bpffs or a refused host pivot
+     - unmount of a mount above the private bpffs
      - ``lsm/sb_umount``: an unmount whose subtree or propagation
        reaches the recorded bpffs mount, or a tree the walk cannot
        finish, with the checked initrd handoff exception.
@@ -135,11 +135,10 @@ counter.
        without authority
      - ``EPERM``
    * - ``BpffsMount``
-     - move, mount over or remount of the private bpffs, or a refused
-       legacy propagation change on its mount ancestry, which systemd
-       requests at every shutdown
+     - move, mount over or remount of the private bpffs
      - ``lsm/move_mount``, ``lsm/sb_mount``, ``lsm/sb_remount``, every
-       caller
+       caller, including a refused legacy propagation change on its
+       mount ancestry, which systemd requests at every shutdown
      - ``EPERM``
    * - ``SealWrite``
      - write open of a sealed file
@@ -150,8 +149,7 @@ counter.
      - ``lsm.s/inode_unlink``, ``lsm.s/inode_rmdir``
      - ``EACCES``
    * - ``SealRename``
-     - rename of or over a sealed file, or of or over a directory above
-       the state root
+     - rename of or over a sealed file or a directory above the state root
      - ``lsm.s/inode_rename``: a labeled source or victim, or one that
        carries the ``security.bpf.shirudo.ancestor`` mark
      - ``EACCES``
@@ -226,7 +224,7 @@ counter.
        command, or an unknown or malformed command
      - ``EACCES``
    * - ``ObjGet``
-     - pin, map, link, XDP or TCX program opened by another executable
+     - pin, map or link opened by another executable
      - ``lsm/bpf``: ``BPF_OBJ_GET``, ``BPF_MAP_GET_FD_BY_ID``,
        ``BPF_LINK_GET_FD_BY_ID``; ``lsm/bpf_map``: a read-only
        descriptor; ``lsm/bpf_prog``: an XDP or ``SCHED_CLS`` program

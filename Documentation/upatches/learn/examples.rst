@@ -12,8 +12,9 @@ The tree ships packages under :src:`upatches/`: ``kernel-obs``, a
 complete observability package with arena tables, serializers, decoders
 and generated ``.rodata``, in ``kernel-cve`` four small CVE
 detectors exported from a mitigation campaign and two CVE mitigations,
-each a package of its own, and ``app-sandbox``, which enforces with
-policy labels and generated ``.rodata``.
+each a package of its own, ``app-sandbox`` and ``web-worker-guard``,
+which confine labeled processes at BPF LSM hooks, and the Java agent
+packages ``java-sql-inj``, ``java-runtime-guard`` and ``java-base64``.
 
 kernel-obs
 ----------
@@ -202,6 +203,25 @@ fails the build for rules without a policy table. The package's
 cover. ``t9114-app-sandbox`` takes the package from its sources to a
 node and back (:ref:`testing-sandbox`), and :src:`tools/put-shields`
 publishes it with the shields of ``kernel-cve``.
+
+web-worker-guard and Java shields
+---------------------------------
+
+- :src:`upatches/web-worker-guard/` builds a BPF LSM upatch for tasks
+  carrying the ``web-worker`` policy bit (``php-fpm``, ``apache2``,
+  ``httpd``, ``nginx``) that refuses shell, network-relay and scripting
+  interpreter executions at ``lsm.s/bprm_check_security`` and writable
+  opens of ``.php*``, ``.pht``, ``.phtml``, ``.phar`` and ``.sh`` names
+  at ``lsm/file_open``. Unlike ``app-sandbox``, its checks compare file
+  names rather than seal policy labels.
+- :src:`upatches/java-sql-inj/` builds a Byte Buddy JDBC agent around
+  ``SqlLexer``, a single-pass state-machine SQL lexer without regular
+  expressions or backtracking that refuses structural SQL injection in
+  ``enforce`` mode or counts matches in ``observe`` mode.
+- :src:`upatches/java-runtime-guard/` builds a pure-JDK agent for JDK 21
+  and newer that hooks ``NamingManager`` against remote JNDI lookups and
+  installs both a JVM-wide ``ObjectInputFilter`` and a JEP 415
+  ``serialFilterFactory`` against deserialization gadget classes.
 
 Related
 -------

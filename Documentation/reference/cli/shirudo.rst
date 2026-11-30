@@ -45,12 +45,14 @@ Commands
      - target
      - Bring up enforcement and bind the measurement register.
    * - ``upatch``
-     - target, and ``info`` on any host
-     - :doc:`upatch-load`, :doc:`upatch-unload`, :doc:`upatch-list`,
-       :doc:`upatch-info`, :doc:`upatch-get`, :doc:`upatch-map`.
+     - target, and ``info`` and ``check`` snapshots on any host
+     - :doc:`upatch-load`, :doc:`upatch-unload`, :doc:`upatch-reconcile`,
+       :doc:`upatch-list`, :doc:`upatch-info`, :doc:`upatch-get`,
+       :doc:`upatch-map`, :doc:`upatch-events`, :doc:`upatch-check`.
    * - :doc:`bpm`
      - target, and the operator host for ``build``, ``push``,
-       ``tree append``, ``tree show`` and ``config update``
+       ``feed sign``, ``tree append``, ``tree show`` and
+       ``config update``
      - Install, upgrade and remove signed packages. Build and publish
        them.
    * - :doc:`image`
@@ -62,12 +64,12 @@ Commands
      - Readiness and state report.
    * - ``attest``
      - target for :doc:`evidence <attest>`, operator host for
-       :doc:`attest-verify`, :doc:`attest-predict` and
-       :doc:`attest-challenge`
+       :doc:`attest-verify`, :doc:`attest-predict`,
+       :doc:`attest-challenge` and :doc:`attest-ek-name`
      - TPM-signed evidence and its offline verification.
    * - :doc:`keys`
-     - any host, and the operator host for ``vouch``
-     - Show key material and vouch for a certificate.
+     - any host, and the operator host for ``vouch`` and ``rotate``
+     - Show key material and vouch for or rotate a certificate.
    * - :doc:`version`
      - any host
      - Print the release and ``SHIRUDO_VERSION_ID``.

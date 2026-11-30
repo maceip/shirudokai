@@ -30,9 +30,11 @@ Usage
 .. code-block:: none
 
    shirudo-quote-check [--otel]
+   shirudo-otel-check
 
-``--otel`` checks origin-signed OTLP telemetry envelopes instead of
-keepalive rows. ``-h`` and ``--help`` print the usage on standard error.
+``--otel`` (or invoking the installed ``shirudo-otel-check`` link)
+checks origin-signed OTLP telemetry envelopes instead of keepalive
+rows. ``-h`` and ``--help`` print the usage on standard error.
 It reads rows from standard input until
 the input ends and writes one line to standard output for each row, in
 the order of the rows. It flushes standard output after every line, so
@@ -88,7 +90,9 @@ the reason.
      - Reason on failure
    * - 1
      - The row has four fields, the three base64 fields decode within
-       their sizes and ``body_sha256`` is 64 hex digits.
+       their sizes and ``body_sha256`` is 64 hex digits (or, with
+       ``--otel``, five hex fields within their sizes and a 68-digit
+       ``ak_name`` matching ``ak``).
      - ``malformed``
    * - 2
      - ``ak`` parses as an ECC key on NIST P-256 with the ECDSA scheme
@@ -112,7 +116,8 @@ the reason.
        verifies nothing.
      - ``bad_signature``
    * - 7
-     - The qualifying data of the quote equals ``body_sha256``.
+     - The qualifying data of the quote equals ``body_sha256`` (or
+       ``otel_origin_digest(body_sha256)`` with ``--otel``).
      - ``body_mismatch``
 
 ``shirudo attest`` signs its quotes with the same kind of key over a

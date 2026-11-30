@@ -186,7 +186,8 @@ Documents the target writes for operators, collectors and scripts:
      - 1
      - For consumers. See :doc:`/reference/failure-categories`.
    * - ``--json`` output of ``upatch info``, ``upatch list``, ``upatch
-       get`` and ``upatch map``
+       get``, ``upatch map``, ``upatch events``, ``upatch check`` and
+       ``bpm feed``
      - 1
      - For consumers.
 

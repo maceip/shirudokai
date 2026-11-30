@@ -56,8 +56,10 @@ Signatures
        already in the trusted set
    * - Curated CVE shield feed
      - The canonical feed document
-     - :src:`tools/put-shields` (``--feed``) on the operator
-     - ``shirudo bpm feed`` against the supplied ML-DSA-87 certificate
+     - ``shirudo bpm feed sign`` and :src:`tools/put-shields`
+       (``--feed``) on the operator
+     - ``shirudo bpm feed`` (``verify``, ``list``, ``match``) against
+       the enrolled non-revoked signer set or ``--cert``
 
 All six use one format, produced by one function on the operator:
 
@@ -128,8 +130,9 @@ well-defined expiration. Userspace certificate checks (``cert_valid_at()``)
 enforce X.509 ``notBefore`` and ``notAfter`` validity windows when
 verifying vouches, repository indexes, Java upatch signatures and
 operator key commands, and ``shirudo keys vouch --expires-days`` and
-``shirudo keys rotate`` bind a 64-bit big-endian Unix ``not_after``
-expiration timestamp into the signed ``shirudo-key-vouch-v2`` payload.
+``shirudo keys rotate --expires-days`` bind a 64-bit big-endian Unix
+``not_after`` expiration timestamp into the signed
+``shirudo-key-vouch-v2`` payload.
 Retire an active BPF signing key by revoking it (residual risks R13 and
 R16).
 
