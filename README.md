@@ -85,6 +85,7 @@ states where each of these mechanisms stops.
 | [`kernel-cve`](upatches/kernel-cve/manifest.json) | BPF (`kprobe`, `fexit`, `lsm`) | Four multi-architecture CO-RE CVE detectors and two `AF_ALG` mitigations |
 | [`app-sandbox`](upatches/app-sandbox/README.md) | BPF (`lsm`) | File, socket-family, CIDR, port, `AF_UNIX` and `ptrace` confinement for `apache`, `php-fpm`, Pod `cgroup_ids` and [`llm-agent.toml`](upatches/app-sandbox/llm-agent.toml) |
 | [`web-worker-guard`](upatches/web-worker-guard/README.md) | BPF (`lsm`) | Shell, network-relay and writable-script denials for labeled PHP, Apache and nginx workers |
+| [`pxe-icmp-guard`](upatches/pxe-icmp-guard/README.md) | BPF (`tcx`) | Drop oversized or fragmented ICMPv4/ICMPv6 error frames triggering EDK II PXE overflow (CVE-2026-97631) |
 | [`java-sql-inj`](upatches/java-sql-inj/README.md) | Java agent | Single-pass state-machine JDBC SQL injection lexer in `observe` or `enforce` mode |
 | [`java-runtime-guard`](upatches/java-runtime-guard/README.md) | Java agent | JDK 17+ `NamingManager` remote-JNDI block and JEP 415 deserialization gadget filter |
 | [`java-base64`](upatches/java-base64/README.md) | Java agent | Example `java.util.Base64` instrumentation package |

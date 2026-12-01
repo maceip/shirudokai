@@ -303,6 +303,10 @@ signed config image.
    * - ``t3020-kernel-obs-dns``
      - ``bpm build`` compiles and signs ``upatches/kernel-obs`` with its
        DNS wire parser, decoders and ``.rodata`` watch inputs
+   * - ``t3021-pxe-icmp-guard``
+     - ``bpm build`` compiles and signs ``upatches/pxe-icmp-guard`` (TCX
+       ingress/egress CVE-2026-97631 shield), verifies ``--observe`` mode
+       and runs ``bpf_`` Coccinelle rules
    * - ``t3101-target-fixtures``
      - Prebuilt fixtures load and unload, foreign and own-keyring
        fixtures are refused, a map fixture exports
@@ -1175,7 +1179,11 @@ covers the shared DNS wire parser in
 framing, fragment and extension-header rejection, the 1232-byte UDP
 budget, compression pointer bounds, question correlation, response flags,
 answer type and class filtering, request expiry and pending-table
-counters. The other
+counters. ``pxe_icmp_guard`` covers the wire-level ICMP classifier in
+:src:`upatches/pxe-icmp-guard/pxe-icmp-guard.h`: 802.1Q/QinQ VLAN depth,
+IPv4 and IPv6 504-byte error boundaries, IPv4 options and fragments,
+IPv6 extension-header chains and fragments, non-linear truncation and
+benign traffic pass-through. The other
 modules are reached through the test helpers, the fuzz targets and the binaries
 the functional tests run.
 
