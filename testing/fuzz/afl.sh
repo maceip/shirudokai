@@ -45,6 +45,7 @@ keep() {
 		[ -f "$f" ] || continue
 		sum=$(sha1sum <"$f")
 		cp "$f" "$FUZZ_CORPUS/$1/${sum%% *}"
+		chmod 0644 "$FUZZ_CORPUS/$1/${sum%% *}"
 	done
 }
 
