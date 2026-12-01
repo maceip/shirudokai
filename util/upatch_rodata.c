@@ -2,6 +2,7 @@
 /* Copyright (c) 2026 Authors of shirudo */
 
 #include <errno.h>
+#include <limits.h>
 #include <linux/bpf.h>
 #include <linux/btf.h>
 #include <stdarg.h>
@@ -846,6 +847,55 @@ static bool btf_decl_printable(const struct btf *btf, __u32 id)
 	return false;
 }
 
+static bool btf_int_size_valid(__u32 size)
+{
+	return size == 1 || size == 2 || size == 4 || size == 8 || size == 16;
+}
+
+static bool btf_enum_size_valid(__u32 size)
+{
+	return size == 1 || size == 2 || size == 4 || size == 8;
+}
+
+static bool btf_float_size_valid(__u32 size)
+{
+	return size == 4 || size == 8 ||
+	       (size == 16 && sizeof(long double) == 16);
+}
+
+static bool btf_member_fits(const struct btf *btf,
+			    const struct btf_type *parent,
+			    const struct btf_member *m)
+{
+	__u32 bit_off = BTF_INFO_KFLAG(parent->info) ?
+		BTF_MEMBER_BIT_OFFSET(m->offset) : m->offset;
+	__u32 bit_sz = BTF_INFO_KFLAG(parent->info) ?
+		BTF_MEMBER_BITFIELD_SIZE(m->offset) : 0;
+	__u32 byte_off = bit_off / 8;
+	const struct btf_type *mt;
+	__s64 member_size;
+	__u16 kind;
+
+	if (byte_off > parent->size)
+		return false;
+	if (!bit_sz) {
+		member_size = btf__resolve_size(btf, m->type);
+		return member_size >= 0 && member_size < INT_MAX &&
+		       (__u64)member_size <= parent->size - byte_off;
+	}
+	mt = btf__type_by_id(btf, btf_unwrap(btf, m->type));
+	if (!mt)
+		return false;
+	kind = BTF_INFO_KIND(mt->info);
+	if (kind != BTF_KIND_INT && kind != BTF_KIND_ENUM &&
+	    kind != BTF_KIND_ENUM64)
+		return false;
+	if (!btf_enum_size_valid(mt->size) ||
+	    mt->size > parent->size - byte_off)
+		return false;
+	return (bit_off % 8) + bit_sz <= mt->size * 8;
+}
+
 /* What the dumper visits of a value of a type: values printed, types deep. */
 struct dump_cost {
 	__u32	values;
@@ -873,6 +923,7 @@ static int btf_dump_cost(const struct btf *btf, __u32 id, __u32 depth,
 	const struct btf_member *m;
 	const struct btf_array *a;
 	const struct btf_enum *e;
+	__s64 resolved_size;
 	__u32 i, child;
 	int ret;
 
@@ -884,16 +935,26 @@ static int btf_dump_cost(const struct btf *btf, __u32 id, __u32 depth,
 		return -EINVAL;
 	switch (BTF_INFO_KIND(t->info)) {
 	case BTF_KIND_INT:
+		if (!btf_int_size_valid(t->size))
+			return -EINVAL;
+		break;
 	case BTF_KIND_PTR:
+		break;
 	case BTF_KIND_FLOAT:
+		if (!btf_float_size_valid(t->size))
+			return -EINVAL;
 		break;
 	case BTF_KIND_ENUM:
+		if (!btf_enum_size_valid(t->size))
+			return -EINVAL;
 		e = (const struct btf_enum *)(t + 1);
 		for (i = 0; i < BTF_INFO_VLEN(t->info); i++)
 			if (!btf_name_printable(btf, e[i].name_off))
 				return -EINVAL;
 		break;
 	case BTF_KIND_ENUM64:
+		if (!btf_enum_size_valid(t->size))
+			return -EINVAL;
 		e64 = (const struct btf_enum64 *)(t + 1);
 		for (i = 0; i < BTF_INFO_VLEN(t->info); i++)
 			if (!btf_name_printable(btf, e64[i].name_off))
@@ -912,7 +973,9 @@ static int btf_dump_cost(const struct btf *btf, __u32 id, __u32 depth,
 		break;
 	case BTF_KIND_ARRAY:
 		a = (const struct btf_array *)(t + 1);
-		if (a->nelems && btf__resolve_size(btf, a->type) <= 0)
+		resolved_size = btf__resolve_size(btf, id);
+		if (resolved_size < 0 || resolved_size >= INT_MAX ||
+		    (a->nelems && btf__resolve_size(btf, a->type) <= 0))
 			return -EINVAL;
 		ret = btf_dump_cost(btf, a->type, depth + 1, cost);
 		if (ret)
@@ -932,6 +995,8 @@ static int btf_dump_cost(const struct btf *btf, __u32 id, __u32 depth,
 			ret = btf_dump_cost(btf, m[i].type, depth + 1, cost);
 			if (ret)
 				return ret;
+			if (!btf_member_fits(btf, t, &m[i]))
+				return -EINVAL;
 			if (check_add_overflow(c.values,
 					       cost[m[i].type].values,
 					       &c.values))
@@ -985,10 +1050,11 @@ static int print_rodata_text(const struct upatch *u,
 		return -EINVAL;
 	}
 	for (i = 0; i < vlen; i++) {
-		__u32 type_id;
 		const char *var_name = btf_var_name(view->btf, &vars[i]);
 		char type[256] = {};
 		size_t type_off = 0;
+		__s64 type_size;
+		__u32 type_id;
 
 		if (!var_name || !var_name[0] ||
 		    btf_var_type(view->btf, &vars[i], &type_id)) {
@@ -999,8 +1065,11 @@ static int print_rodata_text(const struct upatch *u,
 				       sizeof(type), &type_off, 0);
 		if (ret)
 			goto out;
-		if (vars[i].offset > view->size ||
-		    vars[i].size > view->size - vars[i].offset) {
+		type_size = btf__resolve_size(view->btf, type_id);
+		if (type_size < 0 || type_size >= INT_MAX ||
+		    vars[i].offset > view->size ||
+		    vars[i].size > view->size - vars[i].offset ||
+		    (__u64)type_size > vars[i].size) {
 			ret = -EINVAL;
 			goto out;
 		}

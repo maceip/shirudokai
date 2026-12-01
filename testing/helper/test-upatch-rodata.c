@@ -79,6 +79,7 @@ static int dumpable(const char *what)
 {
 	const char *member = "a", *value = "E", *pointee = "int";
 	int ints, en, target, ptr, st, a, b, ret = 2;
+	__u32 a_off = 0, a_bits = 0;
 	struct dump_cost *cost;
 	struct btf_type *t;
 	struct btf *btf;
@@ -117,11 +118,23 @@ static int dumpable(const char *what)
 	} else if (!strcmp(what, "shared") || !strcmp(what, "deep")) {
 		a = typedefs(btf, "t", 6, ints);
 		b = !strcmp(what, "deep") ? typedefs(btf, "u", 2, a) : a;
+	} else if (!strcmp(what, "bad-float")) {
+		a = btf__add_float(btf, "float", 4);
+		if (a > 0)
+			((struct btf_type *)btf__type_by_id(btf, a))->size = 16843009;
+	} else if (!strcmp(what, "float-bitfield")) {
+		a = btf__add_float(btf, "float", 4);
+		a_bits = 1;
+	} else if (!strcmp(what, "bad-bitfield")) {
+		a_off = 7;
+		a_bits = 26;
+	} else if (!strcmp(what, "member-oob")) {
+		a_off = 128;
 	}
 	st = btf__add_struct(btf, "s", 16);
 	if (ints <= 0 || target <= 0 || en <= 0 || ptr <= 0 || a <= 0 ||
 	    b <= 0 || st <= 0 ||
-	    btf__add_field(btf, member, a, 0, 0) ||
+	    btf__add_field(btf, member, a, a_off, a_bits) ||
 	    btf__add_field(btf, "b", b, 32, 0) ||
 	    btf__add_field(btf, "p", ptr, 64, 0))
 		goto out;

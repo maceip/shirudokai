@@ -38,9 +38,12 @@ test_expect_success 'a .rodata type with controls in a name or a loop is not dum
 	done
 '
 
-test_expect_success 'a .rodata type too deep or with too many values is not dumped' '
+test_expect_success 'a .rodata type too deep, out of bounds or with too many values is not dumped' '
 	"$R" dumpable shared >/dev/null &&
-	! "$R" dumpable deep >"$WORK/deep" && grep -q "rc=-22" "$WORK/deep" &&
+	for what in deep bad-float float-bitfield bad-bitfield member-oob; do
+		! "$R" dumpable $what >"$WORK/$what" &&
+		grep -q "rc=-22" "$WORK/$what" || return 1
+	done &&
 	for what in elements overlaid; do
 		! "$R" dumpable $what >"$WORK/$what" &&
 		grep -q "rc=-7" "$WORK/$what" || return 1
