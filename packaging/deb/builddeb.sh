@@ -98,7 +98,8 @@ mkdir -p "$stage/DEBIAN"
 " the private signing key and produces artifacts for direct target loading;" \
 " it does not install the" \
 " target systemd units. It also installs shirudo-quote-check, which checks" \
-" keepalive quotes for a telemetry backend."
+" keepalive quotes for a telemetry backend, and the ClickHouse function" \
+" declaration and schema under /usr/share/shirudo/backend."
 	fi
 } > "$stage/DEBIAN/control"
 

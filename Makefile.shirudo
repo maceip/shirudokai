@@ -72,6 +72,8 @@ SHIRUDO_LIBEXEC_DIR ?= $(libexecdir)/shirudo
 SHIRUDO_BPF_INCDIR  ?= $(sharedir)/shirudo/bpf/include
 # Installed kernel BTF types used as the default vmlinux.h fallback.
 SHIRUDO_VMLINUX_PATH ?= $(sharedir)/shirudo/vmlinux.h
+# ClickHouse UDF and schema files used by the telemetry backend.
+SHIRUDO_BACKEND_DIR ?= $(sharedir)/shirudo/backend
 # The clang shirudo-build runs, as it never searches PATH.
 SHIRUDO_CLANG_PATH ?= /usr/bin/clang
 
@@ -764,6 +766,17 @@ install-operator: install shirudo-build quote-check $(VMLINUX_H) $(BPF_LIBBPF_HE
 	$(Q)install -m 0644 tools/gen-image/common.sh \
 	    tools/gen-image/runtime-service*.conf.in \
 	    $(DESTDIR)$(libexecdir)/shirudo/gen-image/
+	@printf '  INSTALL $(DESTDIR)$(SHIRUDO_BACKEND_DIR)/\n'
+	$(Q)install -d $(DESTDIR)$(SHIRUDO_BACKEND_DIR)/clickhouse \
+	    $(DESTDIR)$(SHIRUDO_BACKEND_DIR)/sql
+	$(Q)install -m 0644 LICENSE VERSION \
+	    $(DESTDIR)$(SHIRUDO_BACKEND_DIR)/
+	$(Q)install -m 0644 tools/backend/clickhouse/tpm_quote_check_function.xml \
+	    $(DESTDIR)$(SHIRUDO_BACKEND_DIR)/clickhouse/
+	$(Q)install -m 0644 tools/backend/sql/*.sql \
+	    $(DESTDIR)$(SHIRUDO_BACKEND_DIR)/sql/
+	$(Q)install -m 0755 tools/backend/sql/apply-retention.sh \
+	    $(DESTDIR)$(SHIRUDO_BACKEND_DIR)/sql/
 	@printf '  INSTALL $(DESTDIR)$(sharedir)/shirudo/vmlinux.h\n'
 	$(Q)install -d $(DESTDIR)$(sharedir)/shirudo
 	$(Q)install -m 0644 $(VMLINUX_H) \

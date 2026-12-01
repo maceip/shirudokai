@@ -1,8 +1,13 @@
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Documentation/logos/shirudo-horizontal-for-dark-back.png">
   <img src="Documentation/logos/shirudo-horizontal-for-light-back.png" width="350" alt="shirudo">
 </picture>
-<br/><br/>
+<br/>
+<a href="https://shirudo.dev">website</a> ·
+<a href="https://docs.shirudo.dev">docs</a> ·
+<a href="https://shirudo.zulipchat.com">chat</a>
+</p>
 
 shirudo is a BPF-based security platform for Linux. After boot-time
 initialization, it restricts BPF program loads from userspace to signed

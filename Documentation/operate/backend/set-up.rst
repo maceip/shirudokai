@@ -9,9 +9,9 @@ Set up
 ======
 
 You need a ClickHouse server, the OpenTelemetry Collector Contrib
-distribution (``otelcol-contrib``) and ``shirudo-quote-check`` from
-shirudo's operator package on the ClickHouse host. Run the commands
-from :src:`tools/backend/` of a shirudo checkout.
+distribution (``otelcol-contrib``), and shirudo's operator package on the
+ClickHouse host. The package installs the backend files under
+``/usr/share/shirudo/backend``; run the schema commands from there.
 
 1. Install the quote checker as the ``tpm_quote_check`` function. Copy
    the declaration beside the server's ``config.xml`` and the program
@@ -20,7 +20,7 @@ from :src:`tools/backend/` of a shirudo checkout.
 
    .. code-block:: console
 
-      # install -m 0644 clickhouse/tpm_quote_check_function.xml /etc/clickhouse-server/
+      # install -m 0644 /usr/share/shirudo/backend/clickhouse/tpm_quote_check_function.xml /etc/clickhouse-server/config.d/
       # install -m 0755 "$(command -v shirudo-quote-check)" /var/lib/clickhouse/user_scripts/
       $ clickhouse-client --query 'SYSTEM RELOAD FUNCTIONS'
 
@@ -35,6 +35,7 @@ from :src:`tools/backend/` of a shirudo checkout.
 
    .. code-block:: console
 
+      $ cd /usr/share/shirudo/backend
       $ for file in sql/*.sql; do clickhouse-client <"$file"; done
       $ sql/apply-retention.sh
 
