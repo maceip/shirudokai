@@ -116,7 +116,9 @@ pxe_classify_ipv4(const __u8 *data, const __u8 *data_end, __u32 off,
 	ip_hdr_len = (__u32)ihl * 4U;
 	ip_tot_len = pxe_read_be16(data + off + 2);
 	l3_wire_len = pkt_len > off ? pkt_len - off : 0U;
-	eff_l3_len = ip_tot_len > l3_wire_len ? ip_tot_len : l3_wire_len;
+	eff_l3_len = l3_wire_len;
+	if (ip_tot_len > eff_l3_len)
+		eff_l3_len = ip_tot_len;
 	if (eff_l3_len < ip_hdr_len + 4U)
 		return PXE_ALLOW;
 
@@ -150,7 +152,9 @@ pxe_classify_ipv6(const __u8 *data, const __u8 *data_end, __u32 off,
 	nexthdr = data[off + 6];
 	off += PXE_IPV6_HLEN;
 	l3_wire_len = pkt_len > off ? pkt_len - off : 0U;
-	eff_payload = payload_len > l3_wire_len ? payload_len : l3_wire_len;
+	eff_payload = l3_wire_len;
+	if (payload_len > eff_payload)
+		eff_payload = payload_len;
 
 #ifdef __clang__
 #pragma clang loop unroll(disable)

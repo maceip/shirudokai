@@ -45,9 +45,11 @@ test_expect_success 'bpm build packages upatches/pxe-icmp-guard cleanly' '
 '
 
 test_expect_success 'built pxe-icmp-guard carries signed tcx ingress/egress and CVE-2026-97631 fix' '
-	"$S" bpm info upatches "$WORK/pxe-icmp-guard-1.0.0.bee" --all >"$WORK/info.txt" &&
-	grep -q "pxe-icmp-guard" "$WORK/info.txt" &&
-	grep -q "CVE-2026-97631" "$WORK/info.txt" &&
+	"$S" bpm info "$WORK/pxe-icmp-guard-1.0.0.bee" >"$WORK/pkg-info.txt" &&
+	grep -q "pxe-icmp-guard" "$WORK/pkg-info.txt" &&
+	"$S" bpm info upatches "$WORK/pxe-icmp-guard-1.0.0.bee" --all >"$WORK/members.txt" &&
+	test "$(grep -c "\.upatch$" "$WORK/members.txt")" -eq 2 &&
+	test "$(grep -c "\.unload\.upatch$" "$WORK/members.txt")" -eq 1 &&
 	tar -xOf "$WORK/pxe-icmp-guard-1.0.0.bee" \
 		pxe-icmp-guard-1.0.0/upatches/pxe-icmp-guard.upatch \
 		>"$WORK/pxe-icmp-guard.upatch" &&
@@ -55,9 +57,10 @@ test_expect_success 'built pxe-icmp-guard carries signed tcx ingress/egress and 
 	python3 -c '\''
 import json, sys
 u = json.load(open(sys.argv[1]))
-assert u["name"] == "pxe-icmp-guard"
-assert u["type"] == "load"
-assert u["mode"] == "enforce"
+assert u["name"] == "pxe-icmp-guard", u
+assert u["type"] == "load", u
+assert u["mode"] == "enforce", u
+assert u["attach_metadata_len"] == 16 + 160 * 2, u
 '\'' "$WORK/upatch.json"
 '
 

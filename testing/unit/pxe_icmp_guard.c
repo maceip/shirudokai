@@ -69,7 +69,7 @@ static void benign_non_icmp_passes(void)
 	size_t off;
 
 	/* ARP frame. */
-	off = write_eth(pkt, 0x0806U);
+	write_eth(pkt, 0x0806U);
 	EXPECT_EQ(pxe_icmp_classify(pkt, pkt + sizeof(pkt),
 				    (__u32)sizeof(pkt), &is_icmp),
 		  PXE_ALLOW);
